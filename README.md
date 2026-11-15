@@ -230,7 +230,7 @@ Settings, in `geoland.havencraft.mines.cfg`, section `Mines`:
 
 Tested here means: seen working in the game by the author, on Alpha 6.0.5. The current versions were tidied up after much of that testing, without meaning to change what they do, so the list says which version each thing was seen with. Three of the mods then got fixes from a code review: Geoland.Planting 0.8.2, Geoland.Harvest 0.9.1 and Geoland.PlotLevels 0.5.2. The author has played those three versions briefly. The list says what was seen in them; the rest was seen in the versions before, and the fixes not yet seen are in the last column.
 
-The first four mods, current versions, load cleanly on Alpha 6.0.5. Geoland.Mines 0.1.0 loaded cleanly beside them. Geoland.Mines 0.1.2 has not yet been loaded in the game.
+All five mods, in their current versions, load cleanly on Alpha 6.0.5. Geoland.Mines 0.1.2 has loaded, but no mine has been run in it yet.
 
 | Mod | Seen working | Not yet seen |
 |---|---|---|
