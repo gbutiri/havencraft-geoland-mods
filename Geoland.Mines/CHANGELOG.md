@@ -2,6 +2,10 @@
 
 > **About this file:** what changed in each version of Geoland.Mines, newest first. Part of the Geoland library, unofficial mods for HavenCraft. Written with Claude, Anthropic's AI assistant, as the rest of the library was.
 
+## 0.1.3
+
+- 2026-12-10: Rebuilt for the released game (Alpha 7.0.6). No change in the code. Not yet run in the game.
+
 ## 0.1.2
 
 - The default rock is the medium one (`rockC`, 45 stone). `random` stays as an option of the `Rock` setting. In 0.1.1 random was the default. Neither 0.1.0 nor 0.1.1 was released; 0.1.2 is the first version published.

@@ -25,7 +25,7 @@ namespace Geoland.Shared;
 internal static class GameHook
 {
     /// <summary>The game version these plugins were written and tested against.</summary>
-    internal const string BuiltForGameVersion = "Alpha 6.0.5";
+    internal const string BuiltForGameVersion = "Alpha 7.0.6";
 
     /// <summary>The plugin's log. Set by the plugin before anything else is called.</summary>
     internal static ManualLogSource Log;

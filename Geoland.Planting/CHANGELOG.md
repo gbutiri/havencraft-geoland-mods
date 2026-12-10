@@ -2,6 +2,10 @@
 
 > **About this file:** what changed in each version of Geoland.Planting, newest first. Part of the Geoland library, unofficial mods for HavenCraft. Written with Claude, Anthropic's AI assistant, as the rest of the library was.
 
+## 0.8.3
+
+- 2026-12-10: Rebuilt for the released game (Alpha 7.0.6). In the released game the check for an active text field is a static method, so the call was changed to match. Not yet run in the game.
+
 ## 0.8.2
 
 - A new plant starts empty and grows its first crop, like something you build. Before, it appeared full, so the item it cost came straight back with more. If a game update takes away what this relies on, the log says so and planting still works: the plants appear full again.

@@ -27,7 +27,7 @@ public sealed class Plugin : BaseUnityPlugin
     /// <summary>Names the plugin to the mod loader, and names its settings file.</summary>
     public const string Id = "geoland.havencraft.recruitwishes";
     public const string Name = "Geoland.RecruitWishes";
-    public const string Version = "0.2.1";
+    public const string Version = "0.2.2";
 
     private const string SettingsSection = "Wishes";
 

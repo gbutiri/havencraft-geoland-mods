@@ -2,6 +2,10 @@
 
 > **About this file:** what changed in each version of Geoland.RecruitWishes, newest first. Part of the Geoland library, unofficial mods for HavenCraft. Written with Claude, Anthropic's AI assistant, as the rest of the library was.
 
+## 0.2.2
+
+- 2026-12-10: Rebuilt for the released game (Alpha 7.0.6). No change in the code. Not yet run in the game.
+
 ## 0.2.1
 
 - No change in what the plugin does for the player.

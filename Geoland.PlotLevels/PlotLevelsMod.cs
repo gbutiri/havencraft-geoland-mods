@@ -304,7 +304,7 @@ internal sealed class PlotLevelsMod : IMod
         Key key = Plugin.PickKey.Value;
         Keyboard keyboard = Keyboard.current;
         if (key == Key.None || keyboard == null || !keyboard[key].wasPressedThisFrame) return false;
-        if (input != null && (input.IsTextFieldActive() || input.modalManager.IsGameModal())) return false;
+        if (input != null && (InputModule.IsTextFieldActive() || input.modalManager.IsGameModal())) return false;
         return true;
     }
 

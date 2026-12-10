@@ -2,6 +2,10 @@
 
 > **About this file:** what changed in each version of Geoland.PlotLevels, newest first. Part of the Geoland library, unofficial mods for HavenCraft. Written with Claude, Anthropic's AI assistant, as the rest of the library was.
 
+## 0.5.3
+
+- 2026-12-10: Rebuilt for the released game (Alpha 7.0.6). In the released game the check for an active text field is a static method, so the call was changed to match. Not yet run in the game.
+
 ## 0.5.2
 
 - A painter stroke stays on the kind of floor it began on. A stroke begun upstairs does nothing while the brush is off the upstairs floors, on a wall or past the floor's edge. A stroke begun on the ground does nothing on an upstairs floor. Before, a stroke begun upstairs and dragged onto a wall was handed back to the game's ground painter and could paint or erase ground plots. To continue on the other kind of floor, release the button and press again.

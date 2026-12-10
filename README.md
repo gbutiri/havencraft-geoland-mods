@@ -287,7 +287,7 @@ You need the .NET SDK and a HavenCraft game folder with BepInEx 5 installed, bec
 dotnet build Geoland.sln -c Release
 ```
 
-Each mod's file is written to its own `build` folder. If the game folder is not set, the build stops with one line saying so. `Common.props` lists the other ways to name the folder.
+Each mod's file is written to its own `build` folder. If your game folder has no BepInEx, set `HAVENCRAFT_BEPINEX_DIR` to a folder that holds `BepInEx.dll` and `0Harmony.dll`. If the game folder is not set, the build stops with one line saying so. `Common.props` lists the other ways to name the folder.
 
 `install.ps1` then installs what was built, and `package.ps1` makes the release zip in `dist\`.
 
