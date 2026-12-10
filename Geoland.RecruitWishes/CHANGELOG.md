@@ -4,7 +4,7 @@
 
 ## 0.2.2
 
-- 2026-12-10: Rebuilt for the released game (Alpha 7.0.6). No change in the code. Not yet run in the game.
+- 2026-12-10: Rebuilt for the released game (Alpha 7.0.6). No change in the code. Loads cleanly on Alpha 7.0.6 (seen 2026-12-10); nothing else seen there yet.
 
 ## 0.2.1
 

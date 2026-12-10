@@ -15,8 +15,8 @@
 #
 # This is a plain script: you can open it in any text editor and read all of it.
 #
-# This release is for the released game (Alpha 7.0.6 and later, Steam app 2481240).
-# It does not work with the HavenCraft Demo; the demo needs library v0.2.0.
+# This release was written for the released game (Alpha 7.0.6, Steam app 2481240).
+# It is not for the HavenCraft Demo; the demo needs library v0.2.0.
 #
 # Works on Windows PowerShell 5.1 and later.
 
@@ -116,7 +116,7 @@ if (-not [string]::IsNullOrWhiteSpace($GameDir)) {
     if ($candidates.Count -eq 0 -and $demoOnly.Count -gt 0) {
         Stop-WithMessage @(
             ('Only the HavenCraft Demo was found: ' + $demoOnly[0]),
-            'This release of the Geoland library is for the released game (Alpha 7.0.6 and later).',
+            'This release of the Geoland library was written for the released game (Alpha 7.0.6).',
             'The demo needs library v0.2.0, from the Releases page of the project on GitHub.',
             'If you meant to install into a folder anyway, say which with -GameDir "<folder>".'
         )
@@ -201,7 +201,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $GameDir 'BepInEx\core') -PathType C
 # An older Geoland.Harvest from the demo release: say so, but leave it alone.
 if (Test-Path -LiteralPath (Join-Path $pluginsDir 'Geoland.Harvest.dll') -PathType Leaf) {
     Write-Host ''
-    Write-Host 'Geoland.Harvest was found in BepInEx\plugins. It was made for the demo and does not work on the released game; -Uninstall (or deleting Geoland.Harvest.dll) removes it.' -ForegroundColor Yellow
+    Write-Host 'Geoland.Harvest was found in BepInEx\plugins. It was made for the demo and cannot be built for the released game; -Uninstall (or deleting Geoland.Harvest.dll) removes it.' -ForegroundColor Yellow
     Write-Host ''
 }
 

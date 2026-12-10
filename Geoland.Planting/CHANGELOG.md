@@ -4,8 +4,9 @@
 
 ## 0.8.4
 
-- 2026-12-10: The planting key is now V by default. In the released game (Alpha 7.0.6) G throws the held item, so G would have toggled planting and thrown the item at the same press. A settings file written by an earlier version still says `ToggleKey = G`; change it to `V` (or delete the file's Planting section to get the new default). Not yet run in the game.
-- The planting key is ignored while either Ctrl key is held, so that Ctrl+V, the game's blueprint paste, does not also switch planting on. Not yet run in the game.
+- 2026-12-10: The planting key is now V by default. In the released game (Alpha 7.0.6) G throws the held item, so G would have toggled planting and thrown the item at the same press. A settings file written by an earlier version still says `ToggleKey = G`; change it to `V` (or delete the file's Planting section to get the new default).
+- The planting key is ignored while either Ctrl key is held, so that Ctrl+V, the game's blueprint paste, does not also switch planting on.
+- Loads cleanly on Alpha 7.0.6 (seen 2026-12-10); nothing else seen there yet.
 
 ## 0.8.3
 

@@ -13,7 +13,7 @@ Written for HavenCraft **Alpha 7.0.6**, the Early Access release, on Windows. Th
 
 Each mod is a single file and works on its own. Install only the ones you want.
 
-**The demo, and Geoland.Harvest.** This release does not work with the HavenCraft Demo. Library release v0.2.0, on the [Releases page](https://github.com/gbutiri/havencraft-geoland-mods/releases), is the last one for the demo build Alpha 6.0.5. It has five mods and is not being updated. One of them, Geoland.Harvest, is not part of this release: see "Geoland.Harvest" below.
+**The demo, and Geoland.Harvest.** This release is not for the HavenCraft Demo. Library release v0.2.0, on the [Releases page](https://github.com/gbutiri/havencraft-geoland-mods/releases), is the last one for the demo build Alpha 6.0.5. It has five mods and is not being updated. One of them, Geoland.Harvest, is not part of this release: see "Geoland.Harvest" below.
 
 ## Before you install
 
@@ -80,7 +80,7 @@ Plant things yourself. The item selected in your hotbar decides what gets plante
 - Click to plant. One of the item is used up. With the mode off, or any other item selected, clicks do what they always do.
 - A new plant starts empty. It grows its first crop after the plant's normal refill time, like something you build.
 - Limits: within 12 cells of your character, not too close to water, and not on or beside the spot where another object stands (a large object is checked by its position, not its whole footprint).
-- The released game has its own way to grow two of these: sapling items for a bush and a berry bush. This mod plants the bush at once, for one of the item, and it also plants wild cotton.
+- From reading the game's code (not seen by the author): the released game has its own way to grow two of these, sapling items for a bush and a berry bush. This mod plants the bush at once, for one of the item, and it also plants wild cotton.
 
 Settings, in `geoland.havencraft.planting.cfg`: `ToggleKey` (default `V`). Set it to `None` to switch the key off.
 
@@ -88,7 +88,7 @@ The key was G until version 0.8.3. In the released game G throws the held item. 
 
 ### Geoland.Harvest
 
-Geoland.Harvest is not part of this release. It was written for the demo, Alpha 6.0.5, to have villagers harvest. The released game does this itself now: its Farm has work orders of its own for berries, for fiber with wood, and for honey with wax. Geoland.Harvest does not work on the released game. Do not copy its DLL into it.
+Geoland.Harvest is not part of this release. It was written for the demo, Alpha 6.0.5, to have villagers harvest. From reading the game's code, the released game does this itself now: its Farm has work orders of its own for berries, for fiber with wood, and for honey with wax. Geoland.Harvest cannot be built for the released game and has not been tried there. Do not copy its DLL into it.
 
 For the demo, Geoland.Harvest is in library release v0.2.0 on the [Releases page](https://github.com/gbutiri/havencraft-geoland-mods/releases). Its source stays in this repository for reference.
 
@@ -172,7 +172,7 @@ In the game, an ordinary rock that has been mined out is gone for good. This mod
 
 A mine is a stone mine or a copper mine. Every mine is a stone mine at first. A key switches it to copper and back. A copper mine gets one of the game's own copper rocks instead of a stone rock.
 
-The released game also has rock and copper outcrops of its own that never run out. They are placed when a world is made. Ordinary rocks still do not come back, and a mine can stand where you want it.
+From reading the game's code (not seen by the author): the released game also has rock and copper outcrops of its own that never run out. They are placed when a world is made. Ordinary rocks do not come back. A mine can stand where you want it.
 
 **This makes stone and copper unlimited, which changes the game's balance.** How long a mine waits and which rock it gets are settings, see below.
 
@@ -232,7 +232,7 @@ Settings, in `geoland.havencraft.mines.cfg`, section `Mines`:
 - `Enabled` (default `true`). Set it to `false` and no rocks are placed.
 - `Rock` (default `rockC`): which of the game's rocks appears in a stone mine, by the game's internal name, or `random`. `rockC` is the medium rock and gives 45 stone. `rockD` and `rockE` are small and give 21 each. `random` picks afresh each time, a medium or a small rock with an even chance. `rockA` and `rockB` are two cells wide and give 65; they have not been tried in a stake and are never picked by `random`. Anything else is treated as `rockC`, with a line in the log. If a game update removes the rock you named, the mod uses whichever of the one-cell rocks the game still has.
 - `WaitTicks` (default `21000`): how long an empty stone mine waits for its next rock, in game ticks. The game counts 100 ticks a second while it is not paused. The default is three and a half minutes of play, a little under three and a half hours on the game's clock at its usual day length. Values below 100 are treated as 100.
-- `CopperRock` (default `copperOreA`): which of the game's copper rocks appears in a copper mine, by the game's internal name. `copperOreA` and `copperOreB` are three by three cells, `copperOreC` is two by two. Each gives 171 ore. Anything else is treated as `copperOreA`, with a line in the log. The game's copper outcrops are not offered: they never run out, so the mine's wait would never start again.
+- `CopperRock` (default `copperOreA`): which of the game's copper rocks appears in a copper mine, by the game's internal name. `copperOreA` and `copperOreB` are three by three cells, `copperOreC` is two by two. Each gives 171 ore. Anything else is treated as `copperOreA`, with a line in the log. The game's copper outcrops are not offered: from the game's code they never run out, so the mine's wait would never start again.
 - `CopperWaitTicks` (default `21000`): how long an empty copper mine waits for its next copper rock, in game ticks. Values below 100 are treated as 100.
 - `SwitchKey` (default `N`): the key that switches the mine you aim at between stone and copper. Set it to `None` to switch the key off.
 
@@ -246,7 +246,7 @@ All four mods, in their current versions, load cleanly on Alpha 7.0.6. This was 
 
 | Mod | Seen working | Not yet seen |
 |---|---|---|
-| **Geoland.Mines** 0.2.0 | All of this in a new world. A Tree Stake on a Miner Zone getting its stone rock after the wait. Eight stakes on one Miner Zone. Mines switched between stone and copper with **N**, back and forth, with the notice. Copper rocks appearing after the wait. Villagers mining in the mines. Rocks and copper rocks mined out and the wait starting again; the log has four of these. A standing copper rock taken away by a switch, once | The kinds still there after saving and loading. A world loaded with the mod removed. `copperOreB`, `copperOreC`, `rockA`, `rockB` and `random`. A sapling sown by hand in an empty mine. Multiplayer |
+| **Geoland.Mines** 0.2.0 | All of this in a new world. A Tree Stake on a Miner Zone getting its stone rock after the wait. Eight stakes on one Miner Zone. Mines switched between stone and copper with **N**, back and forth, with the notice. Copper rocks appearing after the wait. Villagers mining in the mines. One stone rock and three copper rocks mined out and the wait starting again. A standing copper rock taken away by a switch, once | The kinds still there after saving and loading. A world loaded with the mod removed. `copperOreB`, `copperOreC`, `rockA`, `rockB` and `random`. A sapling sown by hand in an empty mine. Multiplayer |
 | **Geoland.Planting** 0.8.4 | Loading | Everything else, the **V** key included |
 | **Geoland.PlotLevels** 0.5.3 | Loading | Everything else |
 | **Geoland.RecruitWishes** 0.2.2 | Loading | Everything else |
@@ -282,7 +282,7 @@ To remove the mods:
 1. Close the game.
 2. Delete the four `Geoland.*.dll` files from the game's `BepInEx\plugins` folder, or run `install.cmd -Uninstall`. A `Geoland.Harvest.dll` from the demo release does not belong in the released game; if one is there, delete it too.
 
-That removes the mods. It does not stop the game marking saves: the mod loader causes the mark, and it is still installed.
+That removes the mods. Either way, the mods' settings files in `BepInEx\config` are left in place; you can delete them by hand. It does not stop the game marking saves: the mod loader causes the mark, and it is still installed.
 
 **Removing BepInEx is a separate step, and it is required if you want new saves to be unmarked:**
 

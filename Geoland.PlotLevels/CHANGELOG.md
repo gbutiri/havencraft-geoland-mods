@@ -4,7 +4,7 @@
 
 ## 0.5.3
 
-- 2026-12-10: Rebuilt for the released game (Alpha 7.0.6). In the released game the check for an active text field is a static method, so the call was changed to match. Not yet run in the game.
+- 2026-12-10: Rebuilt for the released game (Alpha 7.0.6). In the released game the check for an active text field is a static method, so the call was changed to match. Loads cleanly on Alpha 7.0.6 (seen 2026-12-10); nothing else seen there yet.
 
 ## 0.5.2
 
