@@ -2,13 +2,17 @@
 // Part of the Geoland library: unofficial, fan-made mods for HavenCraft.
 // HavenCraft is the work of Dionic Software; this project is not affiliated with them.
 //
-// MineKeeper: finds the mines of the loaded world and keeps a rock standing in each.
+// MineKeeper: finds the mines of the loaded world and keeps a rock, or a copper ore,
+// standing in each.
 //
-// A mine is a Tree Stake that stands on a Miner Zone. For each one this class looks at
-// what the stake holds. If it holds anything, a rock or a sapling or a tree, the stake
-// is left alone. If it holds nothing, the wait starts; when the wait is over a rock is
-// placed in the stake and handed to it. When that rock has been mined out the stake
-// holds nothing again, and the wait starts again.
+// A mine is a Tree Stake that stands on a Miner Zone. Each mine is of a kind: stone, which
+// every mine is until the player switches it, or copper. For each mine this class looks at
+// what the stake holds. If it holds anything, a rock or an ore or a sapling or a tree, the
+// stake is left alone. If it holds nothing, the wait for its kind starts; when the wait is
+// over one of the game's rocks (stone) or copper ore objects (copper) is placed in the
+// stake and handed to it. When that has been mined out the stake holds nothing again, and
+// the wait starts again. The player can switch a mine's kind (Switch below). A switch
+// removes the rock or ore standing in the mine, and the wait for the new kind starts then.
 //
 // How it relates to the game (read in the game's code and data; of it, a stake on a Miner
 // Zone getting its rock after the wait, and the next rock after that one was broken,
@@ -28,13 +32,21 @@
 //  - The rock is placed with the world object module's own spawn call, where the game
 //    would place the stake's sapling. A rock placed that way is an ordinary rock: the
 //    game files it under the Miner Zone and offers it to that plot's "Mine Rocks" order
-//    without being asked.
+//    without being asked. Copper ore is placed the same way, and the Miner Zone offers it
+//    to its "Mine Copper" order. That is read in the game's data and code, not seen.
 //  - A Miner Zone has no "Plant Trees at Stakes" order, so no villager sows a mine. The
 //    player can still sow any empty stake by hand. A stake holding a sapling or a tree
 //    is one that holds something, so the plugin waits until it is gone.
 //  - The stake's own definition blocks its middle cell for walking. So for the default
-//    rock, one cell in size, nobody should be standing where it appears. A larger rock
-//    reaches past that cell, and this was not checked for it.
+//    rock, one cell in size, nobody should be standing where it appears. A stake covers
+//    three by three cells in the game's data, so a larger rock or ore lies inside its
+//    footprint; where exactly it stands is worked out in CopperChoice. None of that has
+//    been seen in the game.
+//  - Removing what stands in a mine on a switch is done with the world object module's
+//    own destroy call. Read in the game's code: destroying drops nothing, the stake then
+//    answers with nothing, and a villager working on it drops the job at the next step.
+//    The mine's kind is kept in the save (MineSavePart); the stakes are told apart by
+//    their object ids, which the game's own save of the stake's link also uses.
 using System;
 using System.Collections.Generic;
 using Geoland.Shared;
@@ -54,8 +66,12 @@ internal sealed class MineKeeper
     private const string StakeName = "fieldTree";
 
     /// <summary>What the plugin remembers about one mine while the world is loaded.</summary>
-    private sealed class Mine
+    internal sealed class Mine
     {
+        public WorldObject Stake;
+        public ushort PlotId;
+        public int3 Position;
+        public MineKind Kind;
         public bool HeldSomething;
         public bool HeldRock;
         public bool Failed;
@@ -68,21 +84,135 @@ internal sealed class MineKeeper
     private readonly string[] rocks;
     private readonly System.Random dice = new System.Random();
     private readonly int waitTicks;
+    private readonly string copperName;
+    private readonly int copperWaitTicks;
 
     private readonly Dictionary<uint, Mine> mineByStakeId = new Dictionary<uint, Mine>();
+
+    // The mines the save said are not stone, by stake id, until each stake has been found
+    // (or, after the first look at every mine, has been given up as gone).
+    private readonly Dictionary<uint, long[]> savedKinds = new Dictionary<uint, long[]>();
+    private bool firstLookDone;
 
     // Reused on every look, so that looking costs no memory.
     private readonly List<(WorldObject stake, ushort plotId)> stakesOnMinerZones = new List<(WorldObject, ushort)>();
     private readonly HashSet<uint> stakeIdsSeen = new HashSet<uint>();
     private readonly List<uint> stakeIdsToForget = new List<uint>();
 
-    internal MineKeeper(PlotModule plots, WorldObjectModule worldObjects, SimulationModule simulation, string[] rocks, int waitTicks)
+    /// <param name="copperName">The copper ore a copper mine gets, or null if this game has none the plugin can place.</param>
+    /// <param name="savedMines">The mines the save said are not stone (see MineSaveData); may be empty.</param>
+    internal MineKeeper(PlotModule plots, WorldObjectModule worldObjects, SimulationModule simulation, string[] rocks, int waitTicks,
+        string copperName, int copperWaitTicks, List<long[]> savedMines)
     {
         this.plots = plots;
         this.worldObjects = worldObjects;
         this.simulation = simulation;
         this.rocks = rocks;
         this.waitTicks = waitTicks;
+        this.copperName = copperName;
+        this.copperWaitTicks = copperWaitTicks;
+        foreach (long[] saved in savedMines)
+        {
+            savedKinds[(uint)saved[0]] = saved;
+        }
+    }
+
+    /// <summary>True when a mine can be switched to copper: the game has an ore the plugin can place.</summary>
+    internal bool CopperAvailable { get { return copperName != null; } }
+
+    /// <summary>
+    /// The mines that are not stone, as the save file lists them. Mines the save named that
+    /// have not been found again yet are included, so that a save made at once after loading
+    /// loses none.
+    /// </summary>
+    internal MineSaveData ToSaveData()
+    {
+        var data = new MineSaveData();
+        foreach (Mine mine in mineByStakeId.Values)
+        {
+            if (mine.Kind == MineKind.Stone) continue;
+            data.mines.Add(new long[] { (uint)mine.Stake.GetID(), mine.Position.x, mine.Position.y, mine.Position.z, (long)mine.Kind });
+        }
+        foreach (long[] saved in savedKinds.Values) data.mines.Add(saved);
+        return data;
+    }
+
+    /// <summary>
+    /// The mine that this aimed-at object belongs to: a Tree Stake the plugin has found on
+    /// a Miner Zone, or the rock or ore that such a stake holds. False if it is neither.
+    /// </summary>
+    internal bool TryFindMine(WorldObject aimed, out Mine mine)
+    {
+        mine = null;
+        if (!aimed.IsValid()) return false;
+
+        if (IsStake(aimed))
+        {
+            return mineByStakeId.TryGetValue((uint)aimed.GetID(), out mine);
+        }
+        if (!IsMineral(aimed)) return false;
+
+        foreach (Mine candidate in mineByStakeId.Values)
+        {
+            if (!candidate.Stake.IsValid()) continue;
+            FieldWOComponent field = candidate.Stake.TryGetComponent<FieldWOComponent>();
+            if (field == null) continue;
+            WorldObject held = field.GetPlantObject();
+            if (held.IsValid() && held.Equals(aimed))
+            {
+                mine = candidate;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>True for a Tree Stake, whatever plot it stands on.</summary>
+    internal static bool IsStake(WorldObject worldObject)
+    {
+        return worldObject.IsValid() && worldObject.description.worldObjectName == StakeName;
+    }
+
+    /// <summary>
+    /// Switches a mine between stone and copper. A rock or ore standing in it is removed at
+    /// once, dropping nothing, and the wait for the new kind starts from zero. Something
+    /// else the stake holds, a sapling or a tree sown by hand, is left alone. Returns what
+    /// to tell the player.
+    /// </summary>
+    internal string Switch(Mine mine)
+    {
+        MineKind to = mine.Kind == MineKind.Stone ? MineKind.Copper : MineKind.Stone;
+        if (to == MineKind.Copper && copperName == null)
+        {
+            return "This version of the game has no copper ore that Geoland Mines can place. This mine stays stone.";
+        }
+        FieldWOComponent field = mine.Stake.IsValid() ? mine.Stake.TryGetComponent<FieldWOComponent>() : null;
+        if (field == null) return "That mine is gone.";
+
+        bool removed = false;
+        WorldObject held = field.GetPlantObject();
+        if (held.IsValid() && !IsMineral(held))
+        {
+            // A sapling or a tree: the stake keeps it, and the new kind applies once it is gone.
+            mine.Kind = to;
+            GameHook.Log.LogInfo(Describe(mine) + ": switched to " + KindName(to) + "; it holds "
+                + held.description.worldObjectName + ", which stays");
+            return "This is now a " + KindName(to) + " mine. It holds something you sowed; that stays, and the new kind starts once it is gone.";
+        }
+        if (held.IsValid())
+        {
+            worldObjects.DestroyWorldObject(held);
+            removed = true;
+        }
+
+        mine.Kind = to;
+        mine.HeldSomething = false;
+        mine.HeldRock = false;
+        mine.RockDueTick = simulation.GetTick() + WaitFor(to);
+        GameHook.Log.LogInfo(Describe(mine) + ": switched to " + KindName(to)
+            + (removed ? ", took away " + held.description.worldObjectName : "") + "; the first one comes in " + WaitFor(to) + " ticks");
+        return "This is now a " + KindName(to) + " mine." + (removed ? " What stood in it was taken away." : "")
+            + " " + (to == MineKind.Copper ? "Copper ore" : "A rock") + " appears after the wait.";
     }
 
     /// <summary>True when the loaded world has at least one Miner Zone.</summary>
@@ -141,6 +271,14 @@ internal sealed class MineKeeper
             }
         }
         ForgetMinesNotSeen();
+
+        // Every stake on a Miner Zone has been looked at once now. What the save listed
+        // that was not found is a stake that is gone, or no longer a mine: dropped quietly.
+        if (!firstLookDone)
+        {
+            firstLookDone = true;
+            if (copperName != null) savedKinds.Clear();
+        }
     }
 
     private void LookAtMine(WorldObject stake, uint stakeId, FieldWOComponent field, ushort plotId, long now)
@@ -149,70 +287,104 @@ internal sealed class MineKeeper
         if (firstLook)
         {
             mine = new Mine();
+            mine.Position = stake.GetTransform().pos;
             mineByStakeId[stakeId] = mine;
+            TakeKindFromSave(mine, stakeId);
         }
+        mine.Stake = stake;
+        mine.PlotId = plotId;
         if (mine.Failed) return;
 
+        int wait = WaitFor(mine.Kind);
+        string what = mine.Kind == MineKind.Copper ? "ore" : "rock";
         WorldObject held = field.GetPlantObject();
         if (held.IsValid())
         {
             mine.HeldSomething = true;
-            mine.HeldRock = IsRock(held);
+            mine.HeldRock = IsMineral(held);
             if (firstLook)
             {
-                GameHook.Log.LogInfo(Describe(stake, plotId) + " holds " + held.description.worldObjectName + " already");
+                GameHook.Log.LogInfo(Describe(mine) + " holds " + held.description.worldObjectName + " already");
             }
             return;
         }
 
         if (mine.HeldSomething)
         {
-            GameHook.Log.LogInfo(Describe(stake, plotId) + ": " + (mine.HeldRock ? "its rock is gone" : "what it held is gone")
-                + "; the next rock comes in " + waitTicks + " ticks");
+            GameHook.Log.LogInfo(Describe(mine) + ": " + (mine.HeldRock ? "its " + what + " is gone" : "what it held is gone")
+                + "; the next " + what + " comes in " + wait + " ticks");
             mine.HeldSomething = false;
             mine.HeldRock = false;
-            mine.RockDueTick = now + waitTicks;
+            mine.RockDueTick = now + wait;
             return;
         }
 
         if (firstLook)
         {
-            GameHook.Log.LogInfo(Describe(stake, plotId) + " is empty; its first rock comes in " + waitTicks + " ticks");
-            mine.RockDueTick = now + waitTicks;
+            GameHook.Log.LogInfo(Describe(mine) + " is empty; its first " + what + " comes in " + wait + " ticks");
+            mine.RockDueTick = now + wait;
             return;
         }
 
-        if (now >= mine.RockDueTick) PlaceRock(stake, field, plotId, mine);
+        if (now >= mine.RockDueTick) PlaceRock(stake, field, mine);
     }
 
-    // Places a rock where the game would place the stake's sapling, and hands it to the
-    // stake as the game hands it a sapling.
-    private void PlaceRock(WorldObject stake, FieldWOComponent field, ushort plotId, Mine mine)
+    // A stake the save listed as a mine of another kind than stone gets that kind back,
+    // if it is still at the same place. Without a copper ore to place (a changed game) the
+    // list is left as it is, so that it is written back.
+    private void TakeKindFromSave(Mine mine, uint stakeId)
     {
-        GridTransform spot = stake.GetTransform();
-        spot.pos += GameAccess.PlantOffsetOf(field);
+        if (copperName == null || !savedKinds.TryGetValue(stakeId, out long[] saved)) return;
+        savedKinds.Remove(stakeId);
+        bool samePlace = saved[1] == mine.Position.x && saved[2] == mine.Position.y && saved[3] == mine.Position.z;
+        if (samePlace && saved[4] == (long)MineKind.Copper)
+        {
+            mine.Kind = MineKind.Copper;
+            GameHook.Log.LogInfo("Mine at (" + mine.Position.x + ", " + mine.Position.y + ", " + mine.Position.z
+                + ") is a copper mine, as the save says");
+        }
+    }
 
-        // A rock may stand there that the stake does not know of. Then the stake is
-        // handed that rock, and no second one is placed on top of it.
-        WorldObject rock = RockStandingAt(plotId, spot.pos);
+    // Places a rock, or for a copper mine an ore, where the game would place the stake's
+    // sapling, and hands it to the stake as the game hands it a sapling.
+    private void PlaceRock(WorldObject stake, FieldWOComponent field, Mine mine)
+    {
+        GridTransform spot;
+        string key;
+        string objectName;
+        if (mine.Kind == MineKind.Copper)
+        {
+            objectName = copperName;
+            key = CopperChoice.TrackingKey;
+            spot = CopperChoice.PlaceCentredOn(stake, worldObjects.GetDescriptionFromName(objectName));
+        }
+        else
+        {
+            // With the "random" setting there are several rocks to draw from; with a named
+            // rock there is one.
+            objectName = rocks[dice.Next(rocks.Length)];
+            key = RockChoice.TrackingKey;
+            spot = stake.GetTransform();
+            spot.pos += GameAccess.PlantOffsetOf(field);
+        }
+
+        // An object may stand there that the stake does not know of. Then the stake is
+        // handed that object, and no second one is placed on top of it.
+        WorldObject rock = ObjectStandingAt(mine.PlotId, key, spot.pos);
         bool rockWasThere = rock.IsValid();
-
-        // With the "random" setting there are several rocks to draw from; with a named
-        // rock there is one.
-        string rockName = rocks[dice.Next(rocks.Length)];
-        if (!rockWasThere) rock = worldObjects.SpawnWorldObject(rockName, spot);
+        if (!rockWasThere) rock = worldObjects.SpawnWorldObject(objectName, spot);
 
         field.SetPlantObject(rock);
         mine.HeldSomething = true;
         mine.HeldRock = true;
-        GameHook.Log.LogInfo(Describe(stake, plotId) + ": "
-            + (rockWasThere ? "took the " + rock.description.worldObjectName + " already standing in it" : "placed " + rockName));
+        GameHook.Log.LogInfo(Describe(mine) + ": "
+            + (rockWasThere ? "took the " + rock.description.worldObjectName + " already standing in it" : "placed " + objectName));
     }
 
-    // The rock on this plot that stands on exactly this cell, if there is one.
-    private WorldObject RockStandingAt(ushort plotId, int3 cell)
+    // The object filed under this key on this plot that stands on exactly this cell, if there is one.
+    private WorldObject ObjectStandingAt(ushort plotId, string key, int3 cell)
     {
-        foreach (WorldObject rock in plots.tracker.GetWorldObjects(plotId, RockChoice.TrackingKey))
+        foreach (WorldObject rock in plots.tracker.GetWorldObjects(plotId, key))
         {
             if (!rock.IsValid()) continue;
             int3 at = rock.GetTransform().pos;
@@ -241,14 +413,26 @@ internal sealed class MineKeeper
         return config != null && config.GetPlotConfigType() == PlotConfigNames.MinerZone;
     }
 
-    private static bool IsRock(WorldObject worldObject)
+    // A rock or a copper ore: what a mine keeps in its stake.
+    private static bool IsMineral(WorldObject worldObject)
     {
-        return worldObject.description.plotTrackingKeys.Contains(RockChoice.TrackingKey);
+        var keys = worldObject.description.plotTrackingKeys;
+        return keys.Contains(RockChoice.TrackingKey) || keys.Contains(CopperChoice.TrackingKey);
     }
 
-    private static string Describe(WorldObject stake, ushort plotId)
+    private int WaitFor(MineKind kind)
     {
-        int3 at = stake.GetTransform().pos;
-        return "Mine at (" + at.x + ", " + at.y + ", " + at.z + ") on plot " + plotId;
+        return kind == MineKind.Copper ? copperWaitTicks : waitTicks;
+    }
+
+    private static string KindName(MineKind kind)
+    {
+        return kind == MineKind.Copper ? "copper" : "stone";
+    }
+
+    private static string Describe(Mine mine)
+    {
+        int3 at = mine.Position;
+        return "Mine at (" + at.x + ", " + at.y + ", " + at.z + ") on plot " + mine.PlotId;
     }
 }

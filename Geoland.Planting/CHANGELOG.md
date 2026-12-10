@@ -2,6 +2,10 @@
 
 > **About this file:** what changed in each version of Geoland.Planting, newest first. Part of the Geoland library, unofficial mods for HavenCraft. Written with Claude, Anthropic's AI assistant, as the rest of the library was.
 
+## 0.8.4
+
+- 2026-12-10: The planting key is now V by default. In the released game (Alpha 7.0.6) G throws the held item, so G would have toggled planting and thrown the item at the same press. A settings file written by an earlier version still says `ToggleKey = G`; change it to `V` (or delete the file's Planting section to get the new default). Not yet run in the game.
+
 ## 0.8.3
 
 - 2026-12-10: Rebuilt for the released game (Alpha 7.0.6). In the released game the check for an active text field is a static method, so the call was changed to match. Not yet run in the game.

@@ -4,14 +4,23 @@
 //
 // GameAccess: the one place where this plugin reaches into a private part of the game.
 //
-// How it relates to the game: a Tree Stake is a field. When a villager sows a field, the
-// game places the plant at the field's own position moved by an offset from the field's
-// definition, which for the Tree Stake is its middle cell. The field keeps that
-// definition in a private field. The plugin reads the offset from there, so a rock goes
-// exactly where the game would put a sapling, whatever a later game version makes of the
-// stake's shape. The field is found by name once, at start-up. If a game update renames
-// or removes it, the log says so and the plugin places no rocks; the game then behaves
-// exactly as it does without the plugin.
+// How it relates to the game: the reaches fall into three groups, and the plugin can lose
+// one without losing the others.
+//  - Placing rocks. A Tree Stake is a field. When a villager sows a field, the game places
+//    the plant at the field's own position moved by an offset from the field's
+//    definition, which for the Tree Stake is its middle cell. The field keeps that
+//    definition in a private field. The plugin reads the offset from there, so a rock goes
+//    exactly where the game would put a sapling, whatever a later game version makes of the
+//    stake's shape. Without it the plugin places nothing, and the game behaves exactly as it
+//    does without the plugin.
+//  - Keeping the kinds of the mines in the save file. The plot module's constructor and the
+//    start of loading a save are patched, as Geoland.PlotLevels does, so that a small file
+//    is stored in the save and read back. Without these, no mine can be switched: a kind
+//    that is forgotten at the next load would be worse than none. Every mine stays stone,
+//    and the log says so.
+//  - The switch key. The game's input module is held, privately, by the player action
+//    module; it tells the plugin whether a menu is open. Without it the key is off.
+// Everything is found by name once, at start-up, and the log says what is missing.
 using System.Reflection;
 using Geoland.Shared;
 using Unity.Mathematics;
@@ -20,18 +29,42 @@ namespace Geoland.Mines;
 
 internal static class GameAccess
 {
+    private const string NeededForRocks = "placing a rock in the middle of a Tree Stake";
+    private const string NeededForKinds = "keeping the kinds of the mines in the save file";
+    private const string NeededForTheKey = "the key that switches a mine between stone and copper";
+
     private const string FieldDefinitionField = "desc";
 
     private static FieldInfo fieldDefinition;
+    private static FieldInfo inputModule;
 
-    /// <summary>False when the game no longer has what this plugin reaches for.</summary>
+    /// <summary>Creates the plot module, once for each world.</summary>
+    internal static ConstructorInfo PlotModuleConstructor { get; private set; }
+
+    /// <summary>Starts loading a save file. Its argument is the file's path.</summary>
+    internal static MethodInfo LoadStarted { get; private set; }
+
+    /// <summary>False when the game no longer has what this plugin reaches for to place rocks.</summary>
     internal static bool Available { get { return fieldDefinition != null; } }
 
-    /// <summary>Looks the field up. Called once, when the plugin starts.</summary>
+    /// <summary>False when the kinds of the mines cannot be stored in the save file.</summary>
+    internal static bool CanKeepKinds { get; private set; }
+
+    /// <summary>False when the game's input module cannot be reached, so the switch key cannot be used.</summary>
+    internal static bool CanReadInput { get { return inputModule != null; } }
+
+    /// <summary>Looks everything up. Called once, when the plugin starts.</summary>
     internal static void Resolve()
     {
         fieldDefinition = GameMembers.Field(typeof(FieldWOComponent), FieldDefinitionField,
-            typeof(FieldWOCDescription), "placing a rock in the middle of a Tree Stake");
+            typeof(FieldWOCDescription), NeededForRocks);
+
+        PlotModuleConstructor = GameMembers.Constructor(typeof(PlotModule), NeededForKinds);
+        System.Type loadingManager = GameMembers.HiddenType("LoadingManager", NeededForKinds);
+        if (loadingManager != null) LoadStarted = GameMembers.Method(loadingManager, "ExecuteLoad", NeededForKinds);
+        CanKeepKinds = PlotModuleConstructor != null && LoadStarted != null;
+
+        inputModule = GameMembers.Field(typeof(PlayerActionModule), "inputModule", typeof(InputModule), NeededForTheKey);
     }
 
     /// <summary>
@@ -40,5 +73,11 @@ internal static class GameAccess
     internal static int3 PlantOffsetOf(FieldWOComponent field)
     {
         return ((FieldWOCDescription)fieldDefinition.GetValue(field)).plantOffset;
+    }
+
+    /// <summary>The game's input module, as held by the player action module.</summary>
+    internal static InputModule InputOf(PlayerActionModule playerActions)
+    {
+        return (InputModule)inputModule.GetValue(playerActions);
     }
 }

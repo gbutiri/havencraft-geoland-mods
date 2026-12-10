@@ -12,9 +12,12 @@
 //
 // The setting is either one of the five names, and every rock is that one, or "random".
 // The default is the medium rock. With "random" each new rock is chosen afresh: medium
-// or small with an even chance, and when small, either of the two small ones. The two-cell rocks are left out of the random
-// choice because they reach past the stake's middle cell. Every name is checked against
-// the running game's own list of objects when a world has loaded.
+// or small with an even chance, and when small, either of the two small ones. The two-cell
+// rocks are left out of the random choice: the plugin's rock is one cell, and the larger
+// ones are not what it was made for. According to the game's data a Tree Stake covers three
+// by three cells, so a two by two rock placed one cell in from the stake's corner lies
+// inside it, half a cell off centre. That has not been seen in the game. Every name is
+// checked against the running game's own list of objects when a world has loaded.
 using System;
 using System.Collections.Generic;
 using Geoland.Shared;

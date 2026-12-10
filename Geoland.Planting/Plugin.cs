@@ -4,7 +4,7 @@
 //
 // Plugin: the entry point of Geoland.Planting, and its settings.
 //
-// What the plugin does: lets the player plant things. A key (G by default) switches
+// What the plugin does: lets the player plant things. A key (V by default) switches
 // planting mode on and off. While it is on and a plantable item is selected in the
 // hotbar, a ghost of the plant previews the spot being aimed at, and a click plants it
 // there for one of the item. Plantable.cs lists which item plants what.
@@ -27,7 +27,7 @@ public sealed class Plugin : BaseUnityPlugin
     /// <summary>Names the plugin to the mod loader, and names its settings file.</summary>
     public const string Id = "geoland.havencraft.planting";
     public const string Name = "Geoland.Planting";
-    public const string Version = "0.8.3";
+    public const string Version = "0.8.4";
 
     private const string SettingsSection = "Planting";
 
@@ -37,8 +37,8 @@ public sealed class Plugin : BaseUnityPlugin
     {
         GameHook.Log = Logger;
 
-        ToggleKey = Config.Bind(SettingsSection, "ToggleKey", Key.G,
-            "Key that switches planting mode on and off. G is not used by the game's default bindings.");
+        ToggleKey = Config.Bind(SettingsSection, "ToggleKey", Key.V,
+            "Key that switches planting mode on and off. V is not used by the game's default bindings (Ctrl+V is, but the plain key is free). It was G until 0.8.3; in the released game G throws the held item.");
 
         GameAccess.Resolve();
         GameHook.CreateMod = () => new PlantingMod();

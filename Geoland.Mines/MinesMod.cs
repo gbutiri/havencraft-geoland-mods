@@ -2,8 +2,8 @@
 // Part of the Geoland library: unofficial, fan-made mods for HavenCraft.
 // HavenCraft is the work of Dionic Software; this project is not affiliated with them.
 //
-// MinesMod: what the plugin does when a world has loaded, and its once-a-second look at
-// the mines.
+// MinesMod: what the plugin does when a world has loaded, its once-a-second look at the
+// mines, and the key that switches a mine between stone and copper.
 //
 // How it relates to the game: the game calls this class when a world has finished
 // loading and again every frame (see Shared\RegisterModPatch.cs), and gives each loaded
@@ -12,10 +12,20 @@
 // The every-frame call only compares the clock; about once a second it lets MineKeeper
 // look at the mines. If that look ever fails, the error is written to the log
 // once and the plugin stops for this world; the game goes on as it does without it.
+//
+// The switch key: every frame the plugin asks whether the key went down. If it did, it asks
+// the game's world object module which objects the crosshair ray passes through, the same
+// list the game uses for the player's own hand actions, with the same reach, nearest
+// first. The first that is a mine's Tree Stake, or the rock or ore standing in one, is the
+// mine to switch. The key counts only while the keyboard belongs to the game world: not in
+// a text field, not with a menu open. In a multiplayer game only the host's plugin knows
+// of any mines (see MineKeeper), so a guest's key finds none.
 using System;
+using System.Collections.Generic;
 using Dionic.ModAPI_1;
 using Geoland.Shared;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Geoland.Mines;
 
@@ -24,8 +34,17 @@ internal sealed class MinesMod : IMod
     // How often the plugin looks at the mines, in seconds.
     private const float LookSeconds = 1f;
 
+    // How far the crosshair reaches for a mine, in the game's own units: the same as for
+    // the game's hand actions.
+    private const float AimReach = 5f;
+
     private MineKeeper keeper;
     private PlayerCharacterModule players;
+    private WorldObjectModule worldObjects;
+    private InputModule input;
+    private Game game;
+    private bool switchEnabled;
+    private readonly List<(IPlayerSelectable, float)> aimedAt = new List<(IPlayerSelectable, float)>();
     private float nextLook;
     private bool stopped;
 
@@ -34,10 +53,13 @@ internal sealed class MinesMod : IMod
         // Nothing of the last world may be carried into this one.
         keeper = null;
         stopped = false;
+        switchEnabled = false;
+        MineSavePart.Keeper = null;
+        this.game = game;
         if (!Plugin.Enabled.Value || !GameAccess.Available) return;
         try
         {
-            WorldObjectModule worldObjects = GameHook.Module<WorldObjectModule>();
+            worldObjects = GameHook.Module<WorldObjectModule>();
             string[] rocks = RockChoice.FromSettings(worldObjects);
             if (rocks == null) return;
 
@@ -48,11 +70,33 @@ internal sealed class MinesMod : IMod
                 waitTicks = MineKeeper.ShortestWaitTicks;
             }
 
+            int copperWaitTicks = Plugin.CopperWaitTicks.Value;
+            if (copperWaitTicks < MineKeeper.ShortestWaitTicks)
+            {
+                GameHook.Log.LogWarning("The CopperWaitTicks setting is " + copperWaitTicks + "; using " + MineKeeper.ShortestWaitTicks + ".");
+                copperWaitTicks = MineKeeper.ShortestWaitTicks;
+            }
+            string copperName = CopperChoice.FromSettings(worldObjects);
+
             players = GameHook.Module<PlayerCharacterModule>();
             keeper = new MineKeeper(GameHook.Module<PlotModule>(), worldObjects, GameHook.Module<SimulationModule>(),
-                rocks, waitTicks);
+                rocks, waitTicks, copperName, copperWaitTicks, MineSavePart.LoadedMines);
+            MineSavePart.Keeper = keeper;
             nextLook = Time.unscaledTime + LookSeconds;
-            GameHook.Log.LogInfo("Mines are ready for this world: " + RockChoice.Describe(rocks) + " after " + waitTicks + " ticks");
+            GameHook.Log.LogInfo("Mines are ready for this world: " + RockChoice.Describe(rocks) + " after " + waitTicks + " ticks"
+                + (copperName != null ? "; copper mines: " + copperName + " after " + copperWaitTicks + " ticks" : "; no copper mines"));
+
+            // The key needs the saved kinds, the input module (to know that no menu is open)
+            // and an ore to place. Without any of them every mine stays stone.
+            if (GameAccess.CanKeepKinds && GameAccess.CanReadInput && copperName != null && Plugin.SwitchKey.Value != Key.None)
+            {
+                input = GameAccess.InputOf(GameHook.Module<PlayerActionModule>());
+                switchEnabled = input != null;
+            }
+            if (!GameAccess.CanKeepKinds)
+            {
+                GameHook.Log.LogWarning("Mine kinds cannot be saved in this game version: every mine is stone, and the switch key is off.");
+            }
 
             // The main menu loads a world too, with no player in it. Say nothing there,
             // and nothing in a world that has no Miner Zone to put a mine on.
@@ -60,7 +104,8 @@ internal sealed class MinesMod : IMod
             {
                 game.notifications.Show("Geoland Mines " + Plugin.Version
                     + " active. A Tree Stake placed on a Miner Zone is a mine: a rock appears in it for your miners, "
-                    + "and a new one some time after it is mined out.");
+                    + "and a new one some time after it is mined out."
+                    + (switchEnabled ? " Aim at a mine and press " + Plugin.SwitchKey.Value + " to switch it between stone and copper." : ""));
             }
         }
         catch (Exception e)
@@ -72,7 +117,9 @@ internal sealed class MinesMod : IMod
 
     public void UpdateFrame(Game game)
     {
-        if (keeper == null || stopped || Time.unscaledTime < nextLook) return;
+        if (keeper == null || stopped) return;
+        if (switchEnabled && SwitchKeyPressed()) SwitchMineAimedAt();
+        if (Time.unscaledTime < nextLook) return;
         nextLook = Time.unscaledTime + LookSeconds;
         try
         {
@@ -83,6 +130,51 @@ internal sealed class MinesMod : IMod
         {
             stopped = true;
             GameHook.Log.LogError("Mines switched off for this world after an error: " + e);
+        }
+    }
+
+    // The switch key counts only while the keyboard belongs to the game world: not while
+    // typing in chat or another text field, and not while a menu is open.
+    private bool SwitchKeyPressed()
+    {
+        // "None" in the settings file switches the key off. The keyboard cannot be asked
+        // about that key: it throws.
+        Key key = Plugin.SwitchKey.Value;
+        Keyboard keyboard = Keyboard.current;
+        if (key == Key.None || keyboard == null || !keyboard[key].wasPressedThisFrame) return false;
+        if (InputModule.IsTextFieldActive() || input.modalManager.IsGameModal()) return false;
+        return true;
+    }
+
+    private void SwitchMineAimedAt()
+    {
+        try
+        {
+            if (players.TryGetMainPlayer() == null) return;
+
+            aimedAt.Clear();
+            worldObjects.GetLookedAtPlayerSelectables(aimedAt, AimReach);
+            aimedAt.Sort((a, b) => a.Item2.CompareTo(b.Item2));
+
+            bool aimedAtOtherStake = false;
+            foreach ((IPlayerSelectable selectable, float distance) in aimedAt)
+            {
+                if (!(selectable is WorldObject aimed)) continue;
+                if (keeper.TryFindMine(aimed, out MineKeeper.Mine mine))
+                {
+                    game.notifications.Show(keeper.Switch(mine));
+                    return;
+                }
+                if (MineKeeper.IsStake(aimed)) aimedAtOtherStake = true;
+            }
+            // Aimed at anything else, the key does nothing. A Tree Stake that is not a mine
+            // gets one short line, since that is the likely mistake.
+            if (aimedAtOtherStake) game.notifications.Show("That Tree Stake is not on a Miner Zone, so it is not a mine.");
+        }
+        catch (Exception e)
+        {
+            GameHook.Log.LogError("Switching a mine failed: " + e);
+            game.notifications.Show("Geoland Mines: that failed, see the BepInEx log.");
         }
     }
 }

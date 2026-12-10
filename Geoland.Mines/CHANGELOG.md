@@ -2,6 +2,17 @@
 
 > **About this file:** what changed in each version of Geoland.Mines, newest first. Part of the Geoland library, unofficial mods for HavenCraft. Written with Claude, Anthropic's AI assistant, as the rest of the library was.
 
+## 0.2.0
+
+- 2026-12-10: Copper mines. Each mine now has a kind, stone (as before, and the kind of every mine at first) or copper. Aim at a mine, the Tree Stake or the rock in it, and press N (`SwitchKey` in the `Mines` section; `None` switches the key off; it is ignored while you type or have a menu open). The mine switches kind and a notice says which it is now.
+- A copper mine keeps one of the game's copper ore objects in its stake instead of a rock, with its own wait (`CopperWaitTicks`, 21000 ticks by default) and its own choice of ore (`CopperRock`: `copperOreA`, the default, `copperOreB` or `copperOreC`; anything else is treated as `copperOreA`, with a line in the log). The Miner Zone needs the "Mine Copper" order for its miners to work it. The two outcrops (`copperOreMountainA`, `copperOreMountainB`) are not offered: they grow back by themselves and never run out, so a mine's wait would never start again.
+- When a mine is switched, a rock or ore standing in it is taken away at once and drops nothing, and the wait for the new kind starts from zero. Something you sowed in the stake by hand is left alone.
+- Each mine remembers its kind in the save: a small file of the plugin's own inside the save, `geolandMines.json`, listing only the mines that are not stone, with the stake's id and position. A save made with the plugin loads without it, and without the plugin the file is ignored. A stake that is gone, or no longer on a Miner Zone, is dropped from the list without a word. If a game update stops the plugin from keeping the kinds in the save, every mine stays stone, the switch key is off, and the log says so.
+- Each switch is a line in the log, with the stake's position, the plot's number and the new kind.
+- The note on the `Rock` setting no longer says that `rockA` and `rockB` may not fit in the stake. A Tree Stake covers three by three cells in the game's data, so they should lie inside it, a little off centre. This has not been seen in the game. `random` still chooses only among the rocks it chose before.
+- The plugin now has patches of its own, three, for the save (the same ones Geoland.PlotLevels uses for its levels).
+- Not yet run in the game. How a copper ore looks with the stake inside it, and whether miners can reach it, are not known.
+
 ## 0.1.3
 
 - 2026-12-10: Rebuilt for the released game (Alpha 7.0.6). No change in the code. Not yet run in the game.
