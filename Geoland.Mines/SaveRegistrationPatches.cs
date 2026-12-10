@@ -22,6 +22,33 @@ namespace Geoland.Mines;
 
 internal static class SaveRegistrationPatches
 {
+    /// <summary>
+    /// True when all three patches below are on the game's methods. Asked after the
+    /// plugin has applied its patches: one that failed is reported by the patch loader,
+    /// and the part would then be half in place.
+    /// </summary>
+    internal static bool AllApplied()
+    {
+        return IsPatched(GameAccess.PlotModuleConstructor)
+            && IsPatched(AccessTools.Method(typeof(PlotModule), nameof(PlotModule.Destroy)))
+            && IsPatched(GameAccess.LoadStarted);
+    }
+
+    private static bool IsPatched(MethodBase method)
+    {
+        Patches patches = method == null ? null : Harmony.GetPatchInfo(method);
+        if (patches == null) return false;
+        foreach (Patch patch in patches.Prefixes)
+        {
+            if (patch.owner == Plugin.Id) return true;
+        }
+        foreach (Patch patch in patches.Postfixes)
+        {
+            if (patch.owner == Plugin.Id) return true;
+        }
+        return false;
+    }
+
     // A new world: add the save part.
     [HarmonyPatch]
     private static class WorldStarted

@@ -23,6 +23,9 @@ internal sealed class MineSaveData
     /// <summary>The version of this file's layout.</summary>
     public int version = 1;
 
-    /// <summary>One entry per mine that is not stone: [stake id, x, y, z, kind]. The kind is the number of <see cref="MineKind"/>.</summary>
+    /// <summary>
+    /// One entry per mine that is not stone: [stake id, x, y, z, kind]. The kind is the
+    /// number of <see cref="MineKind"/>.
+    /// </summary>
     public List<long[]> mines = new List<long[]>();
 }

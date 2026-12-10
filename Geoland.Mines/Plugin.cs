@@ -9,15 +9,17 @@
 // the game already has. A Tree Stake that stands on a Miner Zone is a mine. The plugin
 // keeps one of the game's own rocks standing in it, and puts a new one there some time
 // after the last was mined out. A mine can instead be a copper mine, with one of the
-// game's copper ore objects in it. The villagers of the Miner Zone mine it with the game's
-// own "Mine Rocks" order. A Tree Stake on any other plot is left entirely alone.
+// game's copper ore objects in it. The villagers of the Miner Zone mine a stone mine with
+// the game's own "Mine Rocks" order and a copper mine with its "Mine Copper" order. A Tree
+// Stake on any other plot is left entirely alone.
 //
 // How it relates to the game: BepInEx, the mod loader, creates this class when the game
 // starts. It reads the settings and checks that the private parts of the game the plugin
-// relies on are still there (GameAccess). Its only patches are the three that keep each
+// relies on are still there (GameAccess). Its own patches are the three that keep each
 // mine's kind in the save (SaveRegistrationPatches), as Geoland.PlotLevels does for its
-// levels. Everything else runs from MinesMod, on the game's own "world loaded" and "every
-// frame" calls. Version 0.1.0 was run in the game: stakes got their rocks and the next ones
+// levels. The two that every Geoland plugin applies, from the shared code (RegisterModPatch
+// and AnnounceModPatch), come on top of them. Everything else runs from MinesMod, on the
+// game's own "world loaded" and "every frame" calls. Version 0.1.0 was run in the game: stakes got their rocks and the next ones
 // followed. Villagers mining a rock in a stake is read in the game's code, not yet seen.
 // Version 0.2.0 added copper mines: the player aims at a mine and presses a key (N), and
 // the mine switches between stone and copper. That has not been run in the game.

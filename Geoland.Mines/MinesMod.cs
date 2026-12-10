@@ -66,17 +66,30 @@ internal sealed class MinesMod : IMod
             int waitTicks = Plugin.WaitTicks.Value;
             if (waitTicks < MineKeeper.ShortestWaitTicks)
             {
-                GameHook.Log.LogWarning("The WaitTicks setting is " + waitTicks + "; using " + MineKeeper.ShortestWaitTicks + ".");
+                GameHook.Log.LogWarning("The WaitTicks setting is " + waitTicks
+                    + "; using " + MineKeeper.ShortestWaitTicks + ".");
                 waitTicks = MineKeeper.ShortestWaitTicks;
             }
 
             int copperWaitTicks = Plugin.CopperWaitTicks.Value;
             if (copperWaitTicks < MineKeeper.ShortestWaitTicks)
             {
-                GameHook.Log.LogWarning("The CopperWaitTicks setting is " + copperWaitTicks + "; using " + MineKeeper.ShortestWaitTicks + ".");
+                GameHook.Log.LogWarning("The CopperWaitTicks setting is " + copperWaitTicks
+                    + "; using " + MineKeeper.ShortestWaitTicks + ".");
                 copperWaitTicks = MineKeeper.ShortestWaitTicks;
             }
             string copperName = CopperChoice.FromSettings(worldObjects);
+
+            // Kinds are only worth having if they can be kept: the game must have what the
+            // save part needs, all three of its patches must be on, and the part must have
+            // been added to this world's save. Otherwise every mine is stone and the key is off.
+            bool kindsKept = GameAccess.CanKeepKinds && SaveRegistrationPatches.AllApplied() && MineSavePart.IsRegistered;
+            if (!kindsKept)
+            {
+                GameHook.Log.LogWarning("Mine kinds cannot be saved in this world (the save part is not in place): "
+                    + "every mine is stone, and the switch key is off.");
+                copperName = null;
+            }
 
             players = GameHook.Module<PlayerCharacterModule>();
             keeper = new MineKeeper(GameHook.Module<PlotModule>(), worldObjects, GameHook.Module<SimulationModule>(),
@@ -86,16 +99,13 @@ internal sealed class MinesMod : IMod
             GameHook.Log.LogInfo("Mines are ready for this world: " + RockChoice.Describe(rocks) + " after " + waitTicks + " ticks"
                 + (copperName != null ? "; copper mines: " + copperName + " after " + copperWaitTicks + " ticks" : "; no copper mines"));
 
-            // The key needs the saved kinds, the input module (to know that no menu is open)
-            // and an ore to place. Without any of them every mine stays stone.
-            if (GameAccess.CanKeepKinds && GameAccess.CanReadInput && copperName != null && Plugin.SwitchKey.Value != Key.None)
+            // The key needs the saved kinds (copperName is null without them), the input
+            // module (to know that no menu is open) and an ore to place. Without any of
+            // them every mine stays stone.
+            if (GameAccess.CanReadInput && copperName != null && Plugin.SwitchKey.Value != Key.None)
             {
                 input = GameAccess.InputOf(GameHook.Module<PlayerActionModule>());
                 switchEnabled = input != null;
-            }
-            if (!GameAccess.CanKeepKinds)
-            {
-                GameHook.Log.LogWarning("Mine kinds cannot be saved in this game version: every mine is stone, and the switch key is off.");
             }
 
             // The main menu loads a world too, with no player in it. Say nothing there,
@@ -105,7 +115,9 @@ internal sealed class MinesMod : IMod
                 game.notifications.Show("Geoland Mines " + Plugin.Version
                     + " active. A Tree Stake placed on a Miner Zone is a mine: a rock appears in it for your miners, "
                     + "and a new one some time after it is mined out."
-                    + (switchEnabled ? " Aim at a mine and press " + Plugin.SwitchKey.Value + " to switch it between stone and copper." : ""));
+                    + (switchEnabled
+                        ? " Aim at a mine and press " + Plugin.SwitchKey.Value + " to switch it between stone and copper."
+                        : ""));
             }
         }
         catch (Exception e)
@@ -118,7 +130,20 @@ internal sealed class MinesMod : IMod
     public void UpdateFrame(Game game)
     {
         if (keeper == null || stopped) return;
-        if (switchEnabled && SwitchKeyPressed()) SwitchMineAimedAt();
+        if (switchEnabled)
+        {
+            // The game's mod loop does not catch what this throws, so it is caught here. An
+            // error switches the key off for this world, with one line in the log.
+            try
+            {
+                if (SwitchKeyPressed()) SwitchMineAimedAt();
+            }
+            catch (Exception e)
+            {
+                switchEnabled = false;
+                GameHook.Log.LogError("The switch key is off for this world after an error: " + e);
+            }
+        }
         if (Time.unscaledTime < nextLook) return;
         nextLook = Time.unscaledTime + LookSeconds;
         try
@@ -168,8 +193,19 @@ internal sealed class MinesMod : IMod
                 if (MineKeeper.IsStake(aimed)) aimedAtOtherStake = true;
             }
             // Aimed at anything else, the key does nothing. A Tree Stake that is not a mine
-            // gets one short line, since that is the likely mistake.
-            if (aimedAtOtherStake) game.notifications.Show("That Tree Stake is not on a Miner Zone, so it is not a mine.");
+            // gets one short line, since that is the likely mistake. But only when the line is
+            // true: before the mines have been looked at once, or in a game where the plugin
+            // does not know of the mines (a guest's), the stake may well be a mine.
+            if (!aimedAtOtherStake || !keeper.LookedAtOnce) return;
+            bool? hosting = GameAccess.IsHostOrSingleplayer();
+            if (hosting == true)
+            {
+                game.notifications.Show("That Tree Stake is not on a Miner Zone, so it is not a mine.");
+            }
+            else if (hosting == false)
+            {
+                game.notifications.Show("In a game you have joined the mines are kept by the host.");
+            }
         }
         catch (Exception e)
         {

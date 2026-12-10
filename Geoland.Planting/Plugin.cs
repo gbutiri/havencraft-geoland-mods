@@ -38,7 +38,9 @@ public sealed class Plugin : BaseUnityPlugin
         GameHook.Log = Logger;
 
         ToggleKey = Config.Bind(SettingsSection, "ToggleKey", Key.V,
-            "Key that switches planting mode on and off. V is not used by the game's default bindings (Ctrl+V is, but the plain key is free). It was G until 0.8.3; in the released game G throws the held item.");
+            "Key that switches planting mode on and off. V is not used by the game's default bindings "
+            + "(Ctrl+V is, and the key is ignored while Ctrl is held, but the plain key is free). "
+            + "It was G until 0.8.3; in the released game G throws the held item.");
 
         GameAccess.Resolve();
         GameHook.CreateMod = () => new PlantingMod();

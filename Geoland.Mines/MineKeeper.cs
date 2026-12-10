@@ -93,6 +93,7 @@ internal sealed class MineKeeper
     // (or, after the first look at every mine, has been given up as gone).
     private readonly Dictionary<uint, long[]> savedKinds = new Dictionary<uint, long[]>();
     private bool firstLookDone;
+    private volatile bool hasKindsToSave;
 
     // Reused on every look, so that looking costs no memory.
     private readonly List<(WorldObject stake, ushort plotId)> stakesOnMinerZones = new List<(WorldObject, ushort)>();
@@ -115,10 +116,32 @@ internal sealed class MineKeeper
         {
             savedKinds[(uint)saved[0]] = saved;
         }
+        UpdateHasKindsToSave();
     }
+
+    // Written whenever a mine's kind, or the list of saved kinds, may have changed.
+    private void UpdateHasKindsToSave()
+    {
+        bool any = savedKinds.Count > 0;
+        foreach (Mine mine in mineByStakeId.Values)
+        {
+            if (mine.Kind != MineKind.Stone) any = true;
+        }
+        hasKindsToSave = any;
+    }
+
+    /// <summary>True once every mine has been looked at once, so that "no mine here" can be believed.</summary>
+    internal bool LookedAtOnce { get { return firstLookDone; } }
 
     /// <summary>True when a mine can be switched to copper: the game has an ore the plugin can place.</summary>
     internal bool CopperAvailable { get { return copperName != null; } }
+
+    /// <summary>
+    /// True when the save file has anything to list: a mine that is not stone, or one the
+    /// save named that has not been found again yet. When false the save holds no file of
+    /// the plugin's at all. Kept up to date on the main thread; the game may ask from another.
+    /// </summary>
+    internal bool HasKindsToSave { get { return hasKindsToSave; } }
 
     /// <summary>
     /// The mines that are not stone, as the save file lists them. Mines the save named that
@@ -128,10 +151,12 @@ internal sealed class MineKeeper
     internal MineSaveData ToSaveData()
     {
         var data = new MineSaveData();
-        foreach (Mine mine in mineByStakeId.Values)
+        // The key is the stake's id; the stake itself may be gone by now and cannot be asked.
+        foreach (KeyValuePair<uint, Mine> entry in mineByStakeId)
         {
+            Mine mine = entry.Value;
             if (mine.Kind == MineKind.Stone) continue;
-            data.mines.Add(new long[] { (uint)mine.Stake.GetID(), mine.Position.x, mine.Position.y, mine.Position.z, (long)mine.Kind });
+            data.mines.Add(new long[] { entry.Key, mine.Position.x, mine.Position.y, mine.Position.z, (long)mine.Kind });
         }
         foreach (long[] saved in savedKinds.Values) data.mines.Add(saved);
         return data;
@@ -195,12 +220,17 @@ internal sealed class MineKeeper
         {
             // A sapling or a tree: the stake keeps it, and the new kind applies once it is gone.
             mine.Kind = to;
+            UpdateHasKindsToSave();
             GameHook.Log.LogInfo(Describe(mine) + ": switched to " + KindName(to) + "; it holds "
                 + held.description.worldObjectName + ", which stays");
-            return "This is now a " + KindName(to) + " mine. It holds something you sowed; that stays, and the new kind starts once it is gone.";
+            return "This is now a " + KindName(to) + " mine. "
+                + "It holds something you sowed; that stays, and the new kind starts once it is gone.";
         }
+        string removedName = null;
         if (held.IsValid())
         {
+            // The name is taken first: the game's getter asserts on an object that is gone.
+            removedName = held.description.worldObjectName;
             worldObjects.DestroyWorldObject(held);
             removed = true;
         }
@@ -209,8 +239,9 @@ internal sealed class MineKeeper
         mine.HeldSomething = false;
         mine.HeldRock = false;
         mine.RockDueTick = simulation.GetTick() + WaitFor(to);
+        UpdateHasKindsToSave();
         GameHook.Log.LogInfo(Describe(mine) + ": switched to " + KindName(to)
-            + (removed ? ", took away " + held.description.worldObjectName : "") + "; the first one comes in " + WaitFor(to) + " ticks");
+            + (removed ? ", took away " + removedName : "") + "; the first one comes in " + WaitFor(to) + " ticks");
         return "This is now a " + KindName(to) + " mine." + (removed ? " What stood in it was taken away." : "")
             + " " + (to == MineKind.Copper ? "Copper ore" : "A rock") + " appears after the wait.";
     }
@@ -279,6 +310,7 @@ internal sealed class MineKeeper
             firstLookDone = true;
             if (copperName != null) savedKinds.Clear();
         }
+        UpdateHasKindsToSave();
     }
 
     private void LookAtMine(WorldObject stake, uint stakeId, FieldWOComponent field, ushort plotId, long now)

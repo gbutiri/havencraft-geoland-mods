@@ -20,6 +20,10 @@
 //    and the log says so.
 //  - The switch key. The game's input module is held, privately, by the player action
 //    module; it tells the plugin whether a menu is open. Without it the key is off.
+//  - Telling a guest from a host. The game's orchestrator is kept in a private static
+//    field; its network module says whether this game is the host's or single-player.
+//    Without it the plugin says nothing when the key is pressed at a Tree Stake it does
+//    not know.
 // Everything is found by name once, at start-up, and the log says what is missing.
 using System.Reflection;
 using Geoland.Shared;
@@ -32,11 +36,13 @@ internal static class GameAccess
     private const string NeededForRocks = "placing a rock in the middle of a Tree Stake";
     private const string NeededForKinds = "keeping the kinds of the mines in the save file";
     private const string NeededForTheKey = "the key that switches a mine between stone and copper";
+    private const string NeededForTheNotice = "telling a guest that the host keeps the mines";
 
     private const string FieldDefinitionField = "desc";
 
     private static FieldInfo fieldDefinition;
     private static FieldInfo inputModule;
+    private static FieldInfo orchestratorInstance;
 
     /// <summary>Creates the plot module, once for each world.</summary>
     internal static ConstructorInfo PlotModuleConstructor { get; private set; }
@@ -65,6 +71,19 @@ internal static class GameAccess
         CanKeepKinds = PlotModuleConstructor != null && LoadStarted != null;
 
         inputModule = GameMembers.Field(typeof(PlayerActionModule), "inputModule", typeof(InputModule), NeededForTheKey);
+        orchestratorInstance = GameMembers.Field(typeof(GameOrchestrator), "instance", typeof(GameOrchestrator), NeededForTheNotice);
+    }
+
+    /// <summary>
+    /// True when this is a single-player game or its host, false for a guest in someone
+    /// else's game, null when the game cannot be asked.
+    /// </summary>
+    internal static bool? IsHostOrSingleplayer()
+    {
+        if (orchestratorInstance == null) return null;
+        var orchestrator = (GameOrchestrator)orchestratorInstance.GetValue(null);
+        ReplicationModule replication = orchestrator?.networkModule?.replicationModule;
+        return replication?.IsHostOrSingleplayer();
     }
 
     /// <summary>

@@ -11,7 +11,8 @@
 // own on disk.
 //
 // Writing goes through the game: the part asks the mine keeper for the mines that are not
-// stone. Reading does not: the game logs an error when a part's file is missing from a
+// stone, and when there are none it tells the game it writes nothing, so a player who never
+// switches a mine has no file of ours in the saves. Reading does not: the game logs an error when a part's file is missing from a
 // save, and every save made without the plugin has none. So the part tells the game it
 // has no file to load, and opens the save's zip itself. What it finds waits in
 // LoadedMines until the world has loaded and the mine keeper takes it over. A save without
@@ -53,6 +54,9 @@ internal sealed class MineSavePart : ISavable
     /// </summary>
     internal static MineKeeper Keeper { get; set; }
 
+    /// <summary>True while this world's save system holds the part.</summary>
+    internal static bool IsRegistered { get { return registered != null; } }
+
     /// <summary>Adds the part to a new world's save system.</summary>
     internal static void Register(SaveModule saveModule)
     {
@@ -85,9 +89,13 @@ internal sealed class MineSavePart : ISavable
         return FileName;
     }
 
+    // No mine of another kind than stone, so nothing to write: then the game puts no file
+    // of ours in the save at all, as in every save made without the plugin. The game asks
+    // this before it prepares the save and again when it writes it.
     public bool DoesWriteToSave()
     {
-        return true;
+        MineKeeper keeper = Keeper;
+        return keeper != null ? keeper.HasKindsToSave : LoadedMines.Count > 0;
     }
 
     public bool ShouldExistInVersion(string saveVersion)

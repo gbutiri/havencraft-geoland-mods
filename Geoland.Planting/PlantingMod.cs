@@ -171,8 +171,8 @@ internal sealed class PlantingMod : IMod
     }
 
     // The toggle key counts only while the keyboard belongs to the game world: not while
-    // typing in chat or another text field, and not while a menu is open. The game does
-    // not filter raw key presses for us, so its input module is asked.
+    // typing in chat or another text field, not while a menu is open, and not while Ctrl is
+    // held. The game does not filter raw key presses for us, so its input module is asked.
     private bool ToggleKeyPressed()
     {
         // "None" in the settings file switches the key off. The keyboard cannot be asked
@@ -180,6 +180,8 @@ internal sealed class PlantingMod : IMod
         Key key = Plugin.ToggleKey.Value;
         Keyboard keyboard = Keyboard.current;
         if (key == Key.None || keyboard == null || !keyboard[key].wasPressedThisFrame) return false;
+        // With Ctrl held the key belongs to the game: Ctrl+V pastes a blueprint.
+        if (keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed) return false;
         if (input != null && (InputModule.IsTextFieldActive() || input.modalManager.IsGameModal())) return false;
         return true;
     }
