@@ -6,7 +6,8 @@
 # is already built. It does not compile anything: build the mods first.
 #
 # Inside the zip:
-#   BepInEx\plugins\Geoland.*.dll    the mods, laid out as in the game folder
+#   BepInEx\plugins\Geoland.*.dll    the four mods (Planting, PlotLevels, RecruitWishes, Mines),
+#                                    laid out as in the game folder; Harvest is not included
 #   README.md, LICENSE, NOTICE, VERSION
 #   install.cmd, install.ps1         the installer
 #   CHANGELOG-<mod>.md               each mod's history
@@ -19,7 +20,9 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
-$ModNames = @('Geoland.Planting', 'Geoland.Harvest', 'Geoland.PlotLevels', 'Geoland.RecruitWishes', 'Geoland.Mines')
+# Geoland.Harvest is not in the list: it was made for the demo and is not part of the
+# releases for the released game (library 0.3.0 on). Its source stays in the repository.
+$ModNames = @('Geoland.Planting', 'Geoland.PlotLevels', 'Geoland.RecruitWishes', 'Geoland.Mines')
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 
 # Each entry: the file on disk, and its path inside the zip.
@@ -50,6 +53,10 @@ if ($missing.Count -gt 0) {
     Write-Host ''
     Write-Host 'Cannot make the package. These files are missing:' -ForegroundColor Yellow
     foreach ($file in $missing) { Write-Host "  $file" -ForegroundColor Yellow }
+    $missingDlls = @($missing | Where-Object { $_ -like '*\build\*.dll' })
+    if ($missingDlls.Count -gt 0) {
+        Write-Host "Refusing to package: $($missingDlls.Count) of the $($ModNames.Count) plugin DLLs are missing." -ForegroundColor Yellow
+    }
     Write-Host 'Build the mods first (see "Building from source" in README.md), then run this again.' -ForegroundColor Yellow
     Write-Host ''
     exit 1

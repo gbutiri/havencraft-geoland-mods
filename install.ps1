@@ -13,6 +13,11 @@
 # game's BepInEx\plugins folder (and that folder itself, if it does not exist yet).
 # It does not install BepInEx, the mod loader: that has to be in place first.
 #
+# This is a plain script: you can open it in any text editor and read all of it.
+#
+# This release is for the released game (Alpha 7.0.6 and later, Steam app 2481240).
+# It does not work with the HavenCraft Demo; the demo needs library v0.2.0.
+#
 # Works on Windows PowerShell 5.1 and later.
 
 [CmdletBinding()]
@@ -24,7 +29,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$ModNames = @('Geoland.Planting', 'Geoland.Harvest', 'Geoland.PlotLevels', 'Geoland.RecruitWishes', 'Geoland.Mines')
+$ModNames = @('Geoland.Planting', 'Geoland.PlotLevels', 'Geoland.RecruitWishes', 'Geoland.Mines')
+# Made for the demo, no longer part of the library. -Uninstall removes it too; an install
+# only tells you if it is there.
+$RetiredNames = @('Geoland.Harvest')
 $GameExe = 'HavenCraft.exe'
 $BepInExUrl = 'https://github.com/BepInEx/BepInEx/releases'
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -62,6 +70,7 @@ function Get-SteamLibraries {
 }
 
 # Folders named HavenCraft* under steamapps\common in any Steam library, each listed once.
+# The released game's folder is named "HavenCraft", the demo's "HavenCraft Demo".
 function Find-GameFolders {
     $found = @()
     $seen = @{}
@@ -101,7 +110,18 @@ if (-not [string]::IsNullOrWhiteSpace($GameDir)) {
     }
     $GameDir = (Resolve-Path -LiteralPath $GameDir).ProviderPath
 } else {
-    $candidates = @(Find-GameFolders)
+    $found = @(Find-GameFolders)
+    $candidates = @($found | Where-Object { (Split-Path -Leaf $_) -ieq 'HavenCraft' })
+    $demoOnly = @($found | Where-Object { (Split-Path -Leaf $_) -ieq 'HavenCraft Demo' })
+    if ($candidates.Count -eq 0 -and $demoOnly.Count -gt 0) {
+        Stop-WithMessage @(
+            ('Only the HavenCraft Demo was found: ' + $demoOnly[0]),
+            'This release of the Geoland library is for the released game (Alpha 7.0.6 and later).',
+            'The demo needs library v0.2.0, from the Releases page of the project on GitHub.',
+            'If you meant to install into a folder anyway, say which with -GameDir "<folder>".'
+        )
+    }
+    if ($candidates.Count -eq 0 -and $found.Count -gt 0) { $candidates = $found }
     if ($candidates.Count -eq 0) {
         Stop-WithMessage @(
             'Could not find HavenCraft in a Steam library.',
@@ -139,7 +159,7 @@ $pluginsDir = Join-Path $GameDir 'BepInEx\plugins'
 # 3. Uninstall: remove the Geoland DLLs and nothing else.
 if ($Uninstall) {
     $removed = 0
-    foreach ($name in $ModNames) {
+    foreach ($name in ($ModNames + $RetiredNames)) {
         $target = Join-Path $pluginsDir ($name + '.dll')
         if (-not (Test-Path -LiteralPath $target -PathType Leaf)) {
             Write-Host "  not installed:  $name.dll"
@@ -176,6 +196,13 @@ if (-not (Test-Path -LiteralPath (Join-Path $GameDir 'BepInEx\core') -PathType C
         '  3. Start the game once and quit, so BepInEx creates its folders.',
         'Then run this again.'
     )
+}
+
+# An older Geoland.Harvest from the demo release: say so, but leave it alone.
+if (Test-Path -LiteralPath (Join-Path $pluginsDir 'Geoland.Harvest.dll') -PathType Leaf) {
+    Write-Host ''
+    Write-Host 'Geoland.Harvest was found in BepInEx\plugins. It was made for the demo and does not work on the released game; -Uninstall (or deleting Geoland.Harvest.dll) removes it.' -ForegroundColor Yellow
+    Write-Host ''
 }
 
 # 5. Which DLLs are next to this script.
