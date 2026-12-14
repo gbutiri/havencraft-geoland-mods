@@ -15,7 +15,8 @@
 - The note on the `Rock` setting no longer says that `rockA` and `rockB` may not fit in the stake. A Tree Stake covers three by three cells in the game's data, so they should lie inside it, a little off centre. This has not been seen in the game. `random` still chooses only among the rocks it chose before.
 - The plugin now has patches of its own, three, for the save (the same ones Geoland.PlotLevels uses for its levels).
 - Seen working by the author on 2026-12-10, on Alpha 7.0.6, in a new world: stone rocks appearing in stakes after the wait. Mines switched between stone and copper with N, with the notice. Copper rocks appearing after the wait. Villagers mining in the mines. One stone rock and three copper rocks mined out and the wait starting again. A standing copper rock taken away by a switch, once.
-- Not yet seen: the kinds kept across saving and loading. The other copper objects and the large rocks. The mod removed from a world with copper mines.
+- Seen by the author since, on Alpha 7.0.6: the kinds kept across saving and loading.
+- Not yet seen: the other copper objects and the large rocks. The mod removed from a world with copper mines.
 
 ## 0.1.3
 

@@ -246,7 +246,7 @@ All four mods, in their current versions, load cleanly on Alpha 7.0.6. This was 
 
 | Mod | Seen working | Not yet seen |
 |---|---|---|
-| **Geoland.Mines** 0.2.0 | All of this in a new world. A Tree Stake on a Miner Zone getting its stone rock after the wait. Eight stakes on one Miner Zone. Mines switched between stone and copper with **N**, back and forth, with the notice. Copper rocks appearing after the wait. Villagers mining in the mines. One stone rock and three copper rocks mined out and the wait starting again. A standing copper rock taken away by a switch, once | The kinds still there after saving and loading. A world loaded with the mod removed. `copperOreB`, `copperOreC`, `rockA`, `rockB` and `random`. A sapling sown by hand in an empty mine. Multiplayer |
+| **Geoland.Mines** 0.2.0 | All of this in a new world. A Tree Stake on a Miner Zone getting its stone rock after the wait. Eight stakes on one Miner Zone. Mines switched between stone and copper with **N**, back and forth, with the notice. Copper rocks appearing after the wait. Villagers mining in the mines. One stone rock and three copper rocks mined out and the wait starting again. A standing copper rock taken away by a switch, once. The kinds still there after saving and loading | A world loaded with the mod removed. `copperOreB`, `copperOreC`, `rockA`, `rockB` and `random`. A sapling sown by hand in an empty mine. Multiplayer |
 | **Geoland.Planting** 0.8.4 | Loading | Everything else, the **V** key included |
 | **Geoland.PlotLevels** 0.5.3 | Loading | Everything else |
 | **Geoland.RecruitWishes** 0.2.2 | Loading | Everything else |

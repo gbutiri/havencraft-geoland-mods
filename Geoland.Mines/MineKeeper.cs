@@ -14,9 +14,11 @@
 // the wait starts again. The player can switch a mine's kind (Switch below). A switch
 // removes the rock or ore standing in the mine, and the wait for the new kind starts then.
 //
-// How it relates to the game (read in the game's code and data; of it, a stake on a Miner
-// Zone getting its rock after the wait, and the next rock after that one was broken,
-// have been seen in play; villagers mining the rock has not):
+// How it relates to the game (read in the game's code and data; of it, seen in play in the
+// released game, Alpha 7.0.6, with version 0.2.0: a stake on a Miner Zone getting its rock
+// after the wait, villagers mining the stone and the copper ore, the wait starting again
+// after a rock was mined out, a switch taking a standing copper rock away, and each mine
+// still of its kind after a save and a load):
 //  - The plot module's tracker files every Tree Stake under the plot it stands on, and
 //    hands out that list per plot. So the stakes are found by asking for each Miner
 //    Zone's list; the world's objects are never searched. In a multiplayer game the
@@ -33,15 +35,15 @@
 //    would place the stake's sapling. A rock placed that way is an ordinary rock: the
 //    game files it under the Miner Zone and offers it to that plot's "Mine Rocks" order
 //    without being asked. Copper ore is placed the same way, and the Miner Zone offers it
-//    to its "Mine Copper" order. That is read in the game's data and code, not seen.
+//    to its "Mine Copper" order. Villagers mining both has been seen in the released game.
 //  - A Miner Zone has no "Plant Trees at Stakes" order, so no villager sows a mine. The
 //    player can still sow any empty stake by hand. A stake holding a sapling or a tree
 //    is one that holds something, so the plugin waits until it is gone.
 //  - The stake's own definition blocks its middle cell for walking. So for the default
 //    rock, one cell in size, nobody should be standing where it appears. A stake covers
 //    three by three cells in the game's data, so a larger rock or ore lies inside its
-//    footprint; where exactly it stands is worked out in CopperChoice. None of that has
-//    been seen in the game.
+//    footprint; where exactly it stands is worked out in CopperChoice. Of the larger
+//    ones only the default copper ore has been seen in the game.
 //  - Removing what stands in a mine on a switch is done with the world object module's
 //    own destroy call. Read in the game's code: destroying drops nothing, the stake then
 //    answers with nothing, and a villager working on it drops the job at the next step.

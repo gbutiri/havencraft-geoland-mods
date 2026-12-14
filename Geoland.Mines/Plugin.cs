@@ -20,9 +20,11 @@
 // levels. The two that every Geoland plugin applies, from the shared code (RegisterModPatch
 // and AnnounceModPatch), come on top of them. Everything else runs from MinesMod, on the
 // game's own "world loaded" and "every frame" calls. Version 0.1.0 was run in the game: stakes got their rocks and the next ones
-// followed. Villagers mining a rock in a stake is read in the game's code, not yet seen.
-// Version 0.2.0 added copper mines: the player aims at a mine and presses a key (N), and
-// the mine switches between stone and copper. That has not been run in the game.
+// followed. Version 0.2.0 added copper mines: the player aims at a mine and presses a key
+// (N), and the mine switches between stone and copper. Seen in the released game (Alpha
+// 7.0.6) with version 0.2.0: stone and copper rocks appearing after the wait, the switch
+// with its notice, villagers mining in the mines, and each mine still of its kind after a
+// save and a load.
 //
 // What a mine is, in full: a Tree Stake on a Miner Zone, of a kind. Stone is the kind of
 // every mine; copper is what the player switches it to. The kind is kept in the save.
