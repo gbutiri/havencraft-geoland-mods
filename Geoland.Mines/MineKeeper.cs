@@ -16,8 +16,8 @@
 //
 // How it relates to the game (read in the game's code and data; of it, seen in play in the
 // released game, Alpha 7.0.6, with version 0.2.0: a stake on a Miner Zone getting its rock
-// after the wait, villagers mining the stone and the copper ore, the wait starting again
-// after a rock was mined out, a switch taking a standing copper rock away, and each mine
+// after the wait, villagers mining in the mines, the wait starting again after a
+// stone or copper rock was mined out, a switch taking a standing copper rock away, and each mine
 // still of its kind after a save and a load):
 //  - The plot module's tracker files every Tree Stake under the plot it stands on, and
 //    hands out that list per plot. So the stakes are found by asking for each Miner
@@ -35,7 +35,8 @@
 //    would place the stake's sapling. A rock placed that way is an ordinary rock: the
 //    game files it under the Miner Zone and offers it to that plot's "Mine Rocks" order
 //    without being asked. Copper ore is placed the same way, and the Miner Zone offers it
-//    to its "Mine Copper" order. Villagers mining both has been seen in the released game.
+//    to its "Mine Copper" order. Seen in the released game: villagers
+//    mining in the mines, and both kinds mined out; who mined which is not known.
 //  - A Miner Zone has no "Plant Trees at Stakes" order, so no villager sows a mine. The
 //    player can still sow any empty stake by hand. A stake holding a sapling or a tree
 //    is one that holds something, so the plugin waits until it is gone.

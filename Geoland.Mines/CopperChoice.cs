@@ -20,8 +20,8 @@
 // by two ore, one cell in with a fine offset of half a cell back, which the game's position
 // type allows. All of this is read in the game's data and code. Seen in the released game
 // (Alpha 7.0.6, version 0.2.0 of the plugin): the default ore, copperOreA, appearing in a
-// stake after the wait, and villagers mining it out. copperOreB and copperOreC have not been
-// seen in the game.
+// stake after the wait, and being mined out. copperOreB and copperOreC have not been seen in
+// the game.
 using System;
 using Geoland.Shared;
 using Unity.Mathematics;
