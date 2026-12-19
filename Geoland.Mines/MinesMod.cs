@@ -20,6 +20,11 @@
 // mine to switch. The key counts only while the keyboard belongs to the game world: not in
 // a text field, not with a menu open. In a multiplayer game only the host's plugin knows
 // of any mines (see MineKeeper), so a guest's key finds none.
+//
+// The look of a mine (released in Geoland.Mines 0.2.1): MineKeeper listens to the world object
+// module's "model loaded" event to give a mine's stake its look. The game has no "world
+// ended" call for a mod, but it calls OnGameLoaded for each world, so the listening of the
+// last world is stopped there, before the new world's is started.
 using System;
 using System.Collections.Generic;
 using Dionic.ModAPI_1;
@@ -51,6 +56,7 @@ internal sealed class MinesMod : IMod
     public void OnGameLoaded(Game game)
     {
         // Nothing of the last world may be carried into this one.
+        keeper?.Unsubscribe();
         keeper = null;
         stopped = false;
         switchEnabled = false;
@@ -95,6 +101,7 @@ internal sealed class MinesMod : IMod
             keeper = new MineKeeper(GameHook.Module<PlotModule>(), worldObjects, GameHook.Module<SimulationModule>(),
                 rocks, waitTicks, copperName, copperWaitTicks, MineSavePart.LoadedMines);
             MineSavePart.Keeper = keeper;
+            keeper.Subscribe();
             nextLook = Time.unscaledTime + LookSeconds;
             GameHook.Log.LogInfo("Mines are ready for this world: " + RockChoice.Describe(rocks) + " after " + waitTicks + " ticks"
                 + (copperName != null ? "; copper mines: " + copperName + " after " + copperWaitTicks + " ticks" : "; no copper mines"));

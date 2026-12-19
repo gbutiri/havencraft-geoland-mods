@@ -2,6 +2,16 @@
 
 > **About this file:** what changed in each version of Geoland.Mines, newest first. Part of the Geoland library, unofficial mods for HavenCraft. Written with Claude, Anthropic's AI assistant, as the rest of the library was.
 
+## 0.2.1
+
+- 2026-12-18: A mine looks different from a plain Tree Stake. The stake is hidden, and in its place is a dark, round hole on the ground with a ring of twelve small rocks around it. A stone mine's ring is small copies of the game's smallest stone rock; a copper mine's ring is small copies of the copper rock it gets (`CopperRock`). The rock your miners mine still appears in the middle, as before.
+- A Tree Stake placed on a Miner Zone takes the look about a second later, when the mod first finds it. A stake that is no longer a mine, because the plot was repainted or the stake moved off the Miner Zone, gets its plain look back. Switching a mine with N changes the ring to the new kind's rocks.
+- The look is made in memory while the game runs, from the game's own models, on that one stake only. Nothing is saved: without the mod every stake looks plain again. From the code: the ring rocks are only looks; they cannot be mined or walked into, and the stake can still be aimed at, so N works as before.
+- From the code, not yet seen: the ring rocks do not turn white in winter.
+- The log says "Mine look applied to stake <id> (stone)" (or "(copper)") once per world, the first time a mine gets its look.
+- Seen by the author on 2026-12-18, on Alpha 7.0.6: mines shown as a hole with a ring of small rocks, with the ring rocks at the size and number of this version. Not yet seen: a stake getting its plain look back, and the ring changing at a switch.
+- Internal: a new part, `MineLook`, and the mod listens to the game's "model loaded" event to give a stake its look when its model is made. No new patches and no new settings.
+
 ## 0.2.0
 
 - 2026-12-10: Copper mines. Each mine now has a kind, stone (as before, and the kind of every mine at first) or copper. Aim at a mine, the Tree Stake or the rock in it, and press N (`SwitchKey` in the `Mines` section; `None` switches the key off; it is ignored while you type or have a menu open). The mine switches kind and a notice says which it is now.

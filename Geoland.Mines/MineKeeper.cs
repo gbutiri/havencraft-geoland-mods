@@ -50,10 +50,19 @@
 //    answers with nothing, and a villager working on it drops the job at the next step.
 //    The mine's kind is kept in the save (MineSavePart); the stakes are told apart by
 //    their object ids, which the game's own save of the stake's link also uses.
+//
+// The look of a mine (released in Geoland.Mines 0.2.1; seen in the game by the author on HavenCraft Alpha 7.0.6, 2026-12-18). A mine
+// is a hole with a ring of small rocks around it, made by MineLook on the clone of the
+// stake's model that belongs to that one stake; nothing is saved, and without the plugin
+// every stake looks plain again. A stake's model is made late and by distance, so the look
+// is applied when the game says the model is loaded (onWorldObjectRepresentationLoaded),
+// when the plugin first records the stake as a mine, and when its kind is switched (the ring
+// is copper ore for a copper mine). When a stake stops being a mine the look is taken away.
 using System;
 using System.Collections.Generic;
 using Geoland.Shared;
 using Unity.Mathematics;
+using UnityEngine;
 
 namespace Geoland.Mines;
 
@@ -67,6 +76,9 @@ internal sealed class MineKeeper
 
     // The Tree Stake's internal name. The game files stakes on a plot under the same word.
     private const string StakeName = "fieldTree";
+
+    // The stone rock whose small copies ring a stone mine's hole (the smallest of the game's rocks).
+    private const string RingStone = "rockE";
 
     /// <summary>What the plugin remembers about one mine while the world is loaded.</summary>
     internal sealed class Mine
@@ -98,6 +110,11 @@ internal sealed class MineKeeper
     private bool firstLookDone;
     private volatile bool hasKindsToSave;
 
+    // Each is written once for a world, so that the log shows the look at work without a line per stake.
+    private bool lookLogged;
+    private bool partMissingLogged;
+    private bool lookFailedLogged;
+
     // Reused on every look, so that looking costs no memory.
     private readonly List<(WorldObject stake, ushort plotId)> stakesOnMinerZones = new List<(WorldObject, ushort)>();
     private readonly HashSet<uint> stakeIdsSeen = new HashSet<uint>();
@@ -122,6 +139,80 @@ internal sealed class MineKeeper
         UpdateHasKindsToSave();
     }
 
+    /// <summary>Starts listening for stake models being loaded, to give a mine's stake its look.</summary>
+    internal void Subscribe()
+    {
+        worldObjects.events.onWorldObjectRepresentationLoaded += OnModelLoaded;
+    }
+
+    /// <summary>Stops listening. Called when the world ends.</summary>
+    internal void Unsubscribe()
+    {
+        worldObjects.events.onWorldObjectRepresentationLoaded -= OnModelLoaded;
+    }
+
+    // The game has just made the model of a world object. If that is a mine's stake, it gets the look.
+    private void OnModelLoaded(WOIndex woIndex, WorldObjectDescription description, string variation)
+    {
+        if (description.worldObjectName != StakeName) return;
+        try
+        {
+            var stake = new WorldObject(woIndex, worldObjects);
+            if (!mineByStakeId.ContainsKey((uint)stake.GetID())) return;
+            SetLook(stake, true);
+        }
+        catch (Exception e)
+        {
+            // The game's event must not be stopped by the look.
+            GameHook.Log.LogError("The look of a mine could not be applied: " + e);
+        }
+    }
+
+    // Gives a stake's model the look of a mine (MineLook), or takes it away. Nothing happens
+    // if the model has not been made yet; the event above brings it later.
+    private void SetLook(WorldObject stake, bool isMine)
+    {
+        // The look must never stop a mine's real work.
+        try { SetLookUnguarded(stake, isMine); }
+        catch (Exception e)
+        {
+            if (lookFailedLogged) return;
+            lookFailedLogged = true;
+            GameHook.Log.LogError("The look of a mine could not be applied: " + e);
+        }
+    }
+
+    private void SetLookUnguarded(WorldObject stake, bool isMine)
+    {
+        GameObject model = stake.TryGetRepresentation()?.TryGetRepresentation();
+        if (model == null) return;
+        if (!isMine)
+        {
+            MineLook.Remove(model, true);
+            return;
+        }
+        uint stakeId = (uint)stake.GetID();
+        mineByStakeId.TryGetValue(stakeId, out Mine mine);
+        bool copper = mine != null && mine.Kind == MineKind.Copper && copperName != null;
+        // The ring: small copies of the copper ore for a copper mine, of the smallest stone rock for a stone mine.
+        WorldObjectDescription ringRock = copper ? worldObjects.TryGetDescription(copperName)
+            : (worldObjects.TryGetDescription(RingStone) ?? worldObjects.TryGetDescription(rocks[0]));
+        float scale = copper ? 0.35f : 0.55f;
+        if (!MineLook.Apply(model, ringRock, scale, (int)stakeId))
+        {
+            if (!partMissingLogged)
+            {
+                partMissingLogged = true;
+                GameHook.Log.LogWarning("The Tree Stake's model has no part named sm_fieldTree; mines keep the plain look.");
+            }
+            return;
+        }
+        if (!lookLogged)
+        {
+            lookLogged = true;
+            GameHook.Log.LogInfo("Mine look applied to stake " + stakeId + " (" + (copper ? "copper" : "stone") + ")");
+        }
+    }
     // Written whenever a mine's kind, or the list of saved kinds, may have changed.
     private void UpdateHasKindsToSave()
     {
@@ -224,6 +315,7 @@ internal sealed class MineKeeper
             // A sapling or a tree: the stake keeps it, and the new kind applies once it is gone.
             mine.Kind = to;
             UpdateHasKindsToSave();
+            SetLook(mine.Stake, true);
             GameHook.Log.LogInfo(Describe(mine) + ": switched to " + KindName(to) + "; it holds "
                 + held.description.worldObjectName + ", which stays");
             return "This is now a " + KindName(to) + " mine. "
@@ -243,6 +335,7 @@ internal sealed class MineKeeper
         mine.HeldRock = false;
         mine.RockDueTick = simulation.GetTick() + WaitFor(to);
         UpdateHasKindsToSave();
+        SetLook(mine.Stake, true);
         GameHook.Log.LogInfo(Describe(mine) + ": switched to " + KindName(to)
             + (removed ? ", took away " + removedName : "") + "; the first one comes in " + WaitFor(to) + " ticks");
         return "This is now a " + KindName(to) + " mine." + (removed ? " What stood in it was taken away." : "")
@@ -325,6 +418,7 @@ internal sealed class MineKeeper
             mine.Position = stake.GetTransform().pos;
             mineByStakeId[stakeId] = mine;
             TakeKindFromSave(mine, stakeId);
+            SetLook(stake, true);
         }
         mine.Stake = stake;
         mine.PlotId = plotId;
@@ -439,7 +533,13 @@ internal sealed class MineKeeper
         {
             if (!stakeIdsSeen.Contains(stakeId)) stakeIdsToForget.Add(stakeId);
         }
-        foreach (uint stakeId in stakeIdsToForget) mineByStakeId.Remove(stakeId);
+        foreach (uint stakeId in stakeIdsToForget)
+        {
+            // A stake that is gone has no model to set back.
+            Mine forgotten = mineByStakeId[stakeId];
+            if (forgotten.Stake.IsValid()) SetLook(forgotten.Stake, false);
+            mineByStakeId.Remove(stakeId);
+        }
     }
 
     private static bool IsMinerZone(PlotInfo plot)

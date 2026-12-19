@@ -2,14 +2,14 @@
 
 Four small mods for HavenCraft, the village-building game by Dionic Software. They are unofficial and made by a fan. HavenCraft is the work of Dionic Software, and this project is not affiliated with them. Published with the developer's permission. Not made, endorsed or supported by Dionic Software.
 
-Written for HavenCraft **Alpha 7.0.6**, the Early Access release, on Windows. The library as a whole has a version of its own (see `VERSION` and the Releases page); each mod inside also keeps its own. This is library release 0.3.0, the first for the released game.
+Written for HavenCraft **Alpha 7.0.6**, the Early Access release, on Windows. The library as a whole has a version of its own (see `VERSION` and the Releases page); each mod inside also keeps its own. This is library release 0.3.1. Release 0.3.0 was the first for the released game.
 
 | Mod | What it does |
 |---|---|
 | **Geoland.Planting** | Plant berry bushes, wild cotton and fiber bushes yourself. A key switches planting mode on; a click plants where you aim, for one of the item. |
 | **Geoland.PlotLevels** | An upstairs floor can belong to a different plot than the ground below it, so bedrooms can sit above a shop. |
 | **Geoland.RecruitWishes** | Once the game's fixed list of joining prices is used up, each traveler asks for something of their own instead of the same thing every time. |
-| **Geoland.Mines** | A Tree Stake placed on a Miner Zone becomes a mine. A rock appears in it for your miners, and a new one some time after it is mined out. A key switches a mine between stone and copper. |
+| **Geoland.Mines** | A Tree Stake placed on a Miner Zone becomes a mine. A rock appears in it for your miners, and a new one some time after it is mined out. A key switches a mine between stone and copper. A mine looks like a hole with a ring of small rocks. |
 
 Each mod is a single file and works on its own. Install only the ones you want.
 
@@ -181,7 +181,7 @@ From reading the game's code (not seen by the author): the released game also ha
 You need what the game itself asks for: the techs that unlock the Tree Stake and the Miner Zone's "Mine Rocks" order.
 
 1. Paint a Miner Zone, or use one you have.
-2. Craft a Tree Stake and place it on the Miner Zone.
+2. Craft a Tree Stake and place it on the Miner Zone. About a second later the stake takes the look of a mine: a dark hole on the ground with a ring of small rocks around it.
 3. Wait. With the default settings the first rock appears after three and a half minutes of play.
 4. Assign a worker to the Miner Zone and switch its "Mine Rocks" order on, as you would for any rocks on the plot.
 5. When the rock is mined out, the stake is empty again and the wait starts again. Then the next rock appears.
@@ -192,7 +192,7 @@ When you load a world that has a Miner Zone, a notice says that the mod is activ
 
 Copper is mined with the Miner Zone's "Mine Copper" order, which needs the game's copper research.
 
-1. Stand close to a mine and aim at it: at the stake, or at the rock standing in it.
+1. Stand close to a mine and aim at it: at the middle of the hole, where the stake is, or at the rock standing in it.
 2. Press **N**. A notice says which kind the mine is now.
 3. A rock already standing in the mine disappears at once and drops nothing. The wait for the new kind starts.
 4. Switch the Miner Zone's "Mine Copper" order on. After the wait a copper rock appears, and your miners mine it.
@@ -209,6 +209,7 @@ Copper is mined with the Miner Zone's "Mine Copper" order, which needs the game'
 - **The wait is not kept in the save.** After loading, an empty mine waits the whole time again. A mine that held a rock when you saved is expected to hold it still, because the game itself saves which stake holds what. This comes from reading the game's code; it has not been seen.
 - **The kind is kept in the save.** Each copper mine is remembered in a small file of the mod's own inside the save. Stone mines need no note, so a world with no copper mine gets no such file. A stake that is gone, or no longer on a Miner Zone, is dropped from the file. Seen on Alpha 7.0.6: the mines keep their kind after a save and a load.
 - **You can still sow a sapling by hand in an empty mine.** The mine then waits until the sapling or the tree is gone, and after that for the usual time. A switch leaves a sapling or a tree alone; the new kind starts once it is gone. No villager sows a mine. This comes from reading the game's code; it has not been seen.
+- **A mine has a look of its own.** The Tree Stake is hidden, and a dark, round hole lies where it stood, with a ring of twelve small rocks around it: stone ones for a stone mine, copper ones for a copper mine. The rock your miners mine appears in the middle. From the code, not yet seen: the ring rocks are only looks, so they cannot be mined and do not block the way; when a mine is switched, its ring changes with it; a stake that stops being a mine looks like a plain Tree Stake again; and the look is not saved, so without the mod every stake looks plain.
 - **The rocks are ordinary rocks.** The mod brings none of its own. It asks the game to place one of the rocks or copper rocks the game already has.
 - **The key is ignored while you are typing in a text field or have a menu open.**
 - If you repaint the plot as something else, or take the stake away from the Miner Zone, it is no longer a mine. The mod does not remove a rock that is already there.
@@ -216,7 +217,7 @@ Copper is mined with the Miner Zone's "Mine Copper" order, which needs the game'
 
 **If something looks wrong**
 
-- **N does nothing.** Stand closer and aim at the stake or at the rock in it. The key reaches about as far as your hands do. Aimed at anything that is not a mine or a Tree Stake, it does nothing and says nothing.
+- **N does nothing.** Stand closer and aim at the middle of the mine, where the hidden stake is, or at the rock in it. The key reaches about as far as your hands do. Aimed at anything that is not a mine or a Tree Stake, it does nothing and says nothing.
 - **N does nothing at any mine.** Check that `SwitchKey` in the settings file is not `None`. If a game update stops the mod from keeping the kinds in the save, every mine stays stone and the key is switched off. The BepInEx log says so.
 - **A copper rock stands in the mine and nobody mines it.** Check that the Miner Zone has a worker and that its "Mine Copper" order is on.
 
@@ -224,6 +225,8 @@ Copper is mined with the Miner Zone's "Mine Copper" order, which needs the game'
 
 - The copper rocks `copperOreB` and `copperOreC`, the larger stone rocks `rockA` and `rockB`, and the `random` setting have not been tried in the released game. See "What is tested and what is not".
 - `rockA` and `rockB` are two cells wide. According to the game's data a Tree Stake covers three by three cells, so they should lie inside it, a little off centre. They have not been tried in a stake.
+- From the code, not yet seen: the ring rocks do not turn white in winter.
+- In tall grass the hole can be hard to see.
 - Not tested in multiplayer. From the code: the mines are kept by the host of a game, and for a guest in someone else's game the key switches nothing.
 - The BepInEx log has a line for each rock placed, for each rock found gone and for each switch, with the stake's position and the plot's number.
 
@@ -240,16 +243,16 @@ Settings, in `geoland.havencraft.mines.cfg`, section `Mines`:
 
 Tested here means: seen working in the game by the author. Each list says in which version of the game, and of the mod, a thing was seen.
 
-All four mods, in their current versions, load cleanly on Alpha 7.0.6. This was seen in the log on 2026-12-10.
+All four mods, in their current versions, load cleanly on Alpha 7.0.6. This was seen in the log on 2026-12-10, and for Geoland.Mines 0.2.1 on 2026-12-18.
 
-**On the released game, Alpha 7.0.6.** Only Geoland.Mines has been played there. For the other three, nothing beyond loading has been seen yet.
+**On the released game, Alpha 7.0.6.** Geoland.Mines, Geoland.Planting and Geoland.PlotLevels have been played there. For Geoland.RecruitWishes, nothing beyond loading has been seen yet.
 
 | Mod | Seen working | Not yet seen |
 |---|---|---|
-| **Geoland.Mines** 0.2.0 | In a new world: a Tree Stake on a Miner Zone getting its stone rock after the wait. Eight stakes on one Miner Zone. Mines switched between stone and copper with **N**, back and forth, with the notice. Copper rocks appearing after the wait. Villagers mining in the mines. One stone rock and three copper rocks mined out and the wait starting again. A standing copper rock taken away by a switch, once. Seen later, also on Alpha 7.0.6: the kinds still there after saving and loading | A world loaded with the mod removed. `copperOreB`, `copperOreC`, `rockA`, `rockB` and `random`. A sapling sown by hand in an empty mine. Multiplayer |
-| **Geoland.Planting** 0.8.4 | Loading | Everything else, the **V** key included |
-| **Geoland.PlotLevels** 0.5.3 | Loading | Everything else |
-| **Geoland.RecruitWishes** 0.2.2 | Loading | Everything else |
+| **Geoland.Mines** 0.2.1 | The look of a mine (0.2.1, on 2026-12-18): a hole with a ring of small rocks in place of the Tree Stake. In a new world (0.2.0): a Tree Stake on a Miner Zone getting its stone rock after the wait. Eight stakes on one Miner Zone. Mines switched between stone and copper with **N**, back and forth, with the notice. Copper rocks appearing after the wait. Villagers mining in the mines. One stone rock and three copper rocks mined out and the wait starting again. A standing copper rock taken away by a switch, once. Seen later, also on Alpha 7.0.6: the kinds still there after saving and loading (0.2.0) | A stake getting its plain look back. The ring changing at a switch. Ring rocks in winter. A world loaded with the mod removed. `copperOreB`, `copperOreC`, `rockA`, `rockB` and `random`. A sapling sown by hand in an empty mine. Multiplayer |
+| **Geoland.Planting** 0.8.4 | Planting a berry bush and a fiber bush with **V**, on 2026-12-18 | Wild cotton. A new plant growing its first crop. A refused spot. The key ignored while Ctrl is held, while typing or with a menu open. The key switched off with `None` |
+| **Geoland.PlotLevels** 0.5.3 | A bedroom above a bakery, on 2026-12-18: an upstairs floor painted for a home, and the beds upstairs counting for that home, as its sign on the ground floor showed | Erasing upstairs. A plot losing its upstairs floors with its last ground cell. Levels kept across saving and loading. The key switched off with `None` |
+| **Geoland.RecruitWishes** 0.2.2 | Loading | A traveler's wish. In the author's world the game's own list of joining prices was not yet used up when the mods were tested, so no wish could come up |
 
 **In the demo, Alpha 6.0.5.** Everything in the next table was seen in the demo, in the versions named, and not in the released game. The versions for the released game differ from those only in this: Geoland.Planting has a new default key, which is ignored while Ctrl is held; Geoland.PlotLevels and Geoland.RecruitWishes were rebuilt for the released game, with no change in what they do.
 
